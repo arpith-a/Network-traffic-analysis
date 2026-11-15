@@ -1,0 +1,5 @@
+# Development dependencies.
+# Includes everything in requirements.txt, plus testing tools.
+-r requirements.txt
+
+pytest>=7.4.0

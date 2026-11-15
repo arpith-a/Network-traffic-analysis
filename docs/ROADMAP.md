@@ -1,0 +1,44 @@
+# Roadmap — Intelligent Network Traffic Analysis and Intrusion Detection System
+
+## MVP Milestones
+
+These milestones build the minimum viable product end-to-end before the full 14-phase roadmap resumes.
+
+| ID | Milestone | Status |
+|----|-----------|--------|
+| M0 | Project setup: virtual environment, package scaffold, config, logger, env checker | **Done** |
+| M1 | Download and inspect the CIC-IDS2017 dataset; verify column names and label distribution | Not started |
+| M2 | Data cleaning and leakage-safe chronological train/validation/test split | Not started |
+| M3 | Train and evaluate Random Forest (+ Decision Tree baseline); save model with joblib | Not started |
+| M4 | Inference module: load saved model and classify flows from an uploaded CSV | Not started |
+| M5 | Traffic analysis functions: per-protocol counts, top talkers, attack breakdown | Not started |
+| M6 | Streamlit dashboard: file upload, traffic statistics, detected-attack visualisations | Not started |
+| M7 | End-to-end integration test on a held-out, unseen day of CIC-IDS2017 data | Not started |
+
+> **Note:** M0 is marked **Done** only after all five verification commands in the M0 spec passed without any FAIL lines.
+
+---
+
+## Full 14-Phase Roadmap
+
+The MVP covers Phase 0 through the first part of Phase 1. The full roadmap resumes after the MVP is complete and verified (M7).
+
+| Phase | Title | Status |
+|-------|-------|--------|
+| 0 | Setup — virtual environment, project scaffold, config, logging | Continues after MVP |
+| 1 | Dataset — download, inspect, understand CIC-IDS2017 | Continues after MVP |
+| 2 | Preprocessing — cleaning, normalisation, encoding, leakage-safe splitting | Continues after MVP |
+| 3 | Feature extraction — selecting and engineering informative flow features | Continues after MVP |
+| 4 | Models — Random Forest, Decision Tree, hyperparameter tuning, model persistence | Continues after MVP |
+| 5 | Live capture and flow building — Scapy packet capture, CICFlowMeter-style aggregation | Continues after MVP |
+| 6 | Traffic analysis and bottlenecks — throughput, top talkers, protocol breakdown | Continues after MVP |
+| 7 | Attack detection engine — real-time scoring pipeline, threshold calibration | Continues after MVP |
+| 8 | Storage and alerting — SQLite/CSV event log, threshold-based alert system | Continues after MVP |
+| 9 | Dashboard — full Streamlit UI with live data, charts, alerts, and export | Continues after MVP |
+| 10 | Report generation — PDF/HTML report with ReportLab or WeasyPrint | Continues after MVP |
+| 11 | Attack simulation and testing — replay attack traffic with public PCAP samples | Continues after MVP |
+| 12 | Performance evaluation — latency profiling, throughput benchmarks, ROC/PR curves | Continues after MVP |
+| 13 | Documentation — API docs with Sphinx/MkDocs, user guide, architecture diagrams | Continues after MVP |
+| 14 | Final polish and demo — end-to-end demo script, packaging, presentation | Continues after MVP |
+
+> The MVP is **milestone 1** in the team's delivery plan. The full 14-phase roadmap resumes after M7 is verified and signed off.

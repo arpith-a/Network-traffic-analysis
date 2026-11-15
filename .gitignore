@@ -1,0 +1,35 @@
+# Virtual environment – never commit the venv itself
+.venv/
+
+# Python byte-compiled files
+__pycache__/
+*.pyc
+*.pyo
+
+# Pytest cache
+.pytest_cache/
+
+# Package build artefacts
+*.egg-info/
+dist/
+build/
+
+# Log files (keep .gitkeep so the logs/ folder stays in git)
+logs/*.log
+
+# Raw and processed dataset files (can be several GB; use .gitkeep to keep folders)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Trained model binaries
+models/*.joblib
+models/*.pkl
+
+# IDE folders
+.idea/
+.vscode/
+
+# macOS metadata
+.DS_Store

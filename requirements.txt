@@ -1,0 +1,12 @@
+# Core runtime dependencies for the Network Traffic Analyzer.
+# Using >= minimums so pip can resolve compatible versions.
+# Pinning exact versions will happen only once the full pipeline is stable (Phase M7+).
+
+pandas>=2.0.0
+numpy>=1.24.0
+scikit-learn>=1.3.0
+joblib>=1.3.0
+matplotlib>=3.7.0
+streamlit>=1.30.0
+pyyaml>=6.0
+psutil>=5.9.0

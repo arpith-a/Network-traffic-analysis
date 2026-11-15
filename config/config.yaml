@@ -1,0 +1,57 @@
+# =============================================================================
+# config/config.yaml
+# Central configuration file for the Network Traffic Analyzer.
+# All paths are relative to the project root (the folder containing this file's
+# parent directory). Absolute paths are resolved at runtime by src/nta/config.py.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# paths – directories used throughout the project
+# ---------------------------------------------------------------------------
+paths:
+  raw_data_dir: data/raw           # CIC-IDS2017 CSV files go here (not committed)
+  processed_data_dir: data/processed  # Cleaned / split datasets
+  samples_dir: data/samples        # Small representative samples for quick tests
+  models_dir: models               # Trained model files (.joblib, .pkl)
+  logs_dir: logs                   # Application log files
+
+# ---------------------------------------------------------------------------
+# data – dataset-level settings
+# NOTE: exact column names will be verified against the real dataset in M1.
+# ---------------------------------------------------------------------------
+data:
+  label_column: "Label"            # Name of the target column in the CSV
+  benign_label: "BENIGN"           # String used for normal (non-attack) traffic
+  # Columns that identify individual flows but carry no ML signal.
+  # They must be dropped before training to prevent data leakage.
+  identifier_columns:
+    - "Flow ID"
+    - "Source IP"
+    - "Destination IP"
+    - "Source Port"
+    - "Timestamp"
+
+# ---------------------------------------------------------------------------
+# training – model training settings
+# ---------------------------------------------------------------------------
+training:
+  random_state: 42          # Seed for reproducibility across all random operations
+  test_fraction: 0.15       # Fraction of data held out as the final test set
+  validation_fraction: 0.15 # Fraction of remaining data used for validation / tuning
+  split_strategy: "chronological"  # "chronological" respects time order (safest);
+                                   # "random" is added as an optimistic comparison
+
+# ---------------------------------------------------------------------------
+# dashboard – Streamlit app settings
+# ---------------------------------------------------------------------------
+dashboard:
+  port: 8501          # Port on which the Streamlit app will be served
+  max_upload_mb: 200  # Maximum CSV file size the UI will accept (megabytes)
+
+# ---------------------------------------------------------------------------
+# logging – Python logging settings
+# ---------------------------------------------------------------------------
+logging:
+  level: INFO          # Minimum severity to record: DEBUG < INFO < WARNING < ERROR
+  max_bytes: 1000000   # Rotate the log file when it reaches ~1 MB
+  backup_count: 3      # Number of rotated log files to keep alongside the current one

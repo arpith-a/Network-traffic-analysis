@@ -1,0 +1,28 @@
+[build-system]
+# setuptools is the standard build backend for Python packages.
+# It knows how to find our source code and make it installable.
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "network-traffic-analyzer"
+version = "0.1.0"
+description = "Intelligent Network Traffic Analysis and Intrusion Detection System"
+requires-python = ">=3.10"
+# Keep runtime deps in requirements.txt; list them here too so
+# `pip install -e .` works standalone (no separate pip install -r step needed).
+dependencies = [
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    "scikit-learn>=1.3.0",
+    "joblib>=1.3.0",
+    "matplotlib>=3.7.0",
+    "streamlit>=1.30.0",
+    "pyyaml>=6.0",
+    "psutil>=5.9.0",
+]
+
+[tool.setuptools.packages.find]
+# Tell setuptools that our Python packages live under src/
+# so `import nta` resolves to src/nta/__init__.py.
+where = ["src"]
