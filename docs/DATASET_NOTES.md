@@ -10,6 +10,7 @@ dataset in milestone M1 via `scripts/inspect_dataset.py`.
 * **Dataset:** CIC-IDS2017 (Canadian Institute for Cybersecurity, University of New Brunswick)
 * **Variant:** **TrafficLabelling / GeneratedLabelledFlows** (contains raw flow metadata including Flow ID, Source IP, Destination IP, Source Port, Destination Port, Protocol, and Timestamp).
 * **Reference URL:** <https://www.unb.ca/cic/datasets/ids-2017.html>
+* **Source Paper Citation:** Sharafaldin, I., Lashkari, A. H., & Ghorbani, A. A. (2018). *Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization*. Proceedings of the 4th International Conference on Information Systems Security and Privacy (ICISSP 2018), 108-116.
 * **Files Location:** `data/raw/TrafficLabelling/`
 
 ---
@@ -237,11 +238,176 @@ overoptimistic model that will fail on real traffic.
 
 ---
 
-## Open Questions for M2
+## Open Questions for M2 (All Resolved)
 
-1. **Handling corrupt trailing rows:** How to cleanly discard the 288,602 empty comma rows from `Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv`? *(Dropping rows where `Label` or all feature columns are NaN is the clean solution).*
-2. **Handling duplicate `Fwd Header Length`:** Drop `Fwd Header Length.1` (the second identical column) during column selection.
-3. **Handling `\x96` in label strings:** Standardize Web Attack label strings by replacing `\x96` with ASCII hyphens (`-`) or clean names: `Web Attack - Brute Force`, `Web Attack - XSS`, `Web Attack - Sql Injection`.
-4. **Handling `+inf` and `NaN` in rate features:** How to treat the 2,867 `+inf` values in `Flow Packets/s` and 1,509 `+inf` / 1,358 `NaN` in `Flow Bytes/s`? *(Options: drop the flows with Flow Duration <= 0, or cap at max valid float/impute).*
-5. **Handling negative Flow Duration:** Filter out the 115 rows with negative duration values as invalid artifacts.
-6. **Chronological split ordering:** Monday through Thursday files represent chronological progression (July 3 to July 6); Friday (July 7) can serve as an ideal held-out test day.
+1. **Handling corrupt trailing rows:** [RESOLVED in M2] Dropped rows where `Label` is missing or all feature columns are NaN. This cleanly removes the 288,602 trailing empty comma rows in `Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv`.
+2. **Handling duplicate `Fwd Header Length`:** [RESOLVED in M2] Verified empirically across all 8 files that `Fwd Header Length` and `Fwd Header Length.1` are 100% identical. Dropped `Fwd Header Length.1` in `standardize_flows`.
+3. **Handling `\x96` in label strings:** [RESOLVED in M2] Standardized in `normalize_labels` by replacing byte `\x96`, en-dash U+2013, and replacement character U+FFFD with `-` and collapsing spaces (`Web Attack - Brute Force`, `Web Attack - XSS`, `Web Attack - Sql Injection`).
+4. **Handling `+inf` and `NaN` in rate features:** [RESOLVED in M2] Coerced non-identifier columns to float32 and converted `+inf`, `-inf`, `"Infinity"`, `"-Infinity"` to `NaN`. Preserved all flows without row dropping; downstream tree models and imputers handle NaN natively.
+5. **Handling negative Flow Duration:** [RESOLVED in M2] Filtered out the 115 rows with `Flow Duration < 0` in `drop_invalid_rows`.
+6. **Chronological split ordering:** [RESOLVED in M2] Evaluated and adopted a per-(file, label) chronological split with a 120-second boundary purge. Monday–Thursday train / Friday test was rejected for MVP supervised learning because attack families present on Friday (`DDoS`, `PortScan`, `Bot`) do not appear earlier in the week.
+
+---
+
+## Cleaning Rules (M2)
+
+Data cleaning in M2 is strictly leakage-free and does not fit any parameters on the data:
+
+1. **Rule 1: Drop empty corrupt trailing rows**
+   - *Why:* `Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv` contains 288,602 trailing lines consisting of pure empty commas with no data.
+   - *Rows affected:* 288,602 rows dropped.
+2. **Rule 2: Drop negative flow durations**
+   - *Why:* `Flow Duration < 0` is physically impossible and represents a known 32-bit counter roll-over bug in CICFlowMeter. Zero-duration flows are kept valid.
+   - *Rows affected:* 115 rows dropped.
+3. **Rule 3: Label normalization**
+   - *Why:* Non-UTF-8 bytes (`\x96`) and spacing inconsistencies in attack names cause categorical mismatch across platforms.
+   - *Rows affected:* 2,179 attack rows normalized; 0 rows dropped.
+4. **Rule 4: Drop duplicate feature header**
+   - *Why:* `Fwd Header Length` appeared twice in all 8 raw CSVs. The duplicate column `Fwd Header Length.1` was proven 100% identical and was dropped.
+   - *Columns affected:* 1 column dropped (from 85 columns down to 84).
+5. **Rule 5: Coerce features to float32 and convert infinite values to NaN**
+   - *Why:* Rate columns (`Flow Packets/s`, `Flow Bytes/s`) contain `+inf` when `Flow Duration == 0`. Converting infinities to `np.nan` allows tree models and pipelines to handle them cleanly without loss of network flow rows.
+   - *Rows affected:* 0 rows dropped.
+6. **Rule 6: Constant column pruning (Fitted on Train rows only)**
+   - *Why:* Features with zero variance carry zero predictive signal and waste memory. Crucially, constant columns were identified **strictly from the 1,724,646 training rows** to prevent data leakage.
+   - *Columns pruned:* 8 columns (`Bwd Avg Bulk Rate`, `Bwd Avg Bytes/Bulk`, `Bwd Avg Packets/Bulk`, `Bwd PSH Flags`, `Bwd URG Flags`, `Fwd Avg Bulk Rate`, `Fwd Avg Bytes/Bulk`, `Fwd Avg Packets/Bulk`). All 8 had constant value `0.0`.
+   - *Final feature column count:* 70 numeric features.
+
+---
+
+## Timestamp Correction (Verified)
+
+Analysis of raw timestamps confirmed that raw timestamps lacked AM/PM markers, causing afternoon hours (1:00 PM to 5:00 PM) to appear as hours 1 to 5.
+
+### Verified Raw Hour Distribution
+Across all 3,119,345 raw rows in all 8 files, the raw parsed hours fell strictly into two disjoint sets:
+- **Morning hours:** {8, 9, 10, 11, 12}
+- **Afternoon hours:** {1, 2, 3, 4, 5}
+- **Hours 0, 6, 7, and >= 13:** Exactly **0** rows across the entire dataset.
+
+### Correction Applied & Verification Results
+With `pm_hour_threshold = 8`, any timestamp with `hour < 8` was shifted by `+12 hours`:
+- **Calendar Date Consistency:** 100% of flows in each file fall on exactly one calendar date (Monday July 3, Tuesday July 4, Wednesday July 5, Thursday July 6, Friday July 7).
+- **Time Span:** Plausible business working hours spanning approx 08:42:00 to 17:10:00.
+- **Out-of-order fraction:** < 0.8% across all files (flows are captured roughly in chronological order, with minor packet-reassembly jitter).
+
+---
+
+## Split Design
+
+### Strategy: Per-(Source File, Label) Chronological Split with Boundary Purging
+Network flows are temporally ordered. A random split allows temporal autocorrelation leakage where flows from the same burst appear in both train and test sets.
+- **Train fraction:** 70%
+- **Validation fraction:** 15%
+- **Test fraction:** 15%
+- **Purge buffer:** 120 seconds around both cut boundaries (`[t_cut - 120s, t_cut + 120s]`). Boundary flows in the purge window are excluded from all splits to prevent cross-split time leakage.
+- **Purge safety cap:** If purging exceeds 25% of a group's rows or leaves a split partition empty, a plain chronological index cut is used as a fallback to guarantee non-empty partitions.
+
+### Why not Monday–Thursday Train / Friday Test?
+The dataset designers generated specific attacks on specific days:
+- Friday contains all `DDoS`, `PortScan`, and `Bot` attacks.
+- Monday–Thursday contains zero `DDoS`, zero `PortScan`, and zero `Bot` attacks.
+Training on Mon–Thu and testing on Friday would mean evaluating a supervised classifier on classes it was never trained on. That tests **zero-shot unseen attack generalization** (which is scheduled for Phase 12). For standard supervised intrusion detection (MVP), per-(file, label) chronological splitting ensures all attack classes are represented in train, validation, and test splits without leakage.
+
+---
+
+## Duplicates and Label Conflicts
+
+### Exact Deduplication
+Exact duplicate rows (identical feature vector and label) were deduplicated prior to splitting, retaining the earliest flow by timestamp and file order:
+- **Raw cleaned rows:** 2,830,628
+- **Exact duplicate rows removed:** **331,194** (11.70%)
+- **Unique clean rows retained:** **2,499,434**
+
+#### Per-Label Duplicates Breakdown
+| Label | Duplicates Removed | % of Label Rows |
+|---|---|---|
+| `BENIGN` | 199,411 | 8.77% |
+| `PortScan` | 68,111 | 42.85% |
+| `DoS Hulk` | 58,224 | 25.19% |
+| `SSH-Patator` | 2,678 | 45.41% |
+| `FTP-Patator` | 2,005 | 25.26% |
+| `DoS slowloris` | 422 | 7.28% |
+| `DoS Slowhttptest` | 271 | 4.93% |
+| `Web Attack - Brute Force` | 37 | 2.46% |
+| `Bot` | 13 | 0.66% |
+| `DDoS` | 11 | 0.009% |
+| `DoS GoldenEye` | 11 | 0.11% |
+
+### Label Conflicts
+A label conflict occurs when two network flows have identical numerical feature vectors but different labels (e.g., identical TCP teardown packets labeled as BENIGN in one session and attack in another):
+- **Distinct conflicting feature vectors:** **719**
+- **Total rows involved:** **7,144** rows
+- **Handling:** Following the specification, conflicting rows were **kept as separate records** because their ground-truth labels differ.
+
+---
+
+## Final Class Counts per Split
+
+### Primary: Chronological Split (with 120s Boundary Purge)
+Total clean rows: **2,499,434** (Train: 1,724,646 | Val: 341,165 | Test: 358,598 | Purged: 75,025).
+
+| Label | Purged | Test | Train | Val | Total |
+|---|---|---|---|---|---|
+| `BENIGN` | 73,376 | 295,041 | 1,427,098 | 278,056 | 2,073,571 |
+| `Bot` | 218 | 280 | 1,194 | 261 | 1,953 |
+| `DDoS` | 0 | 19,203 | 89,611 | 19,202 | 128,016 |
+| `DoS GoldenEye` | 0 | 1,543 | 7,197 | 1,542 | 10,282 |
+| `DoS Hulk` | 0 | 25,928 | 120,994 | 25,927 | 172,849 |
+| `DoS Slowhttptest` | 0 | 785 | 3,659 | 784 | 5,228 |
+| `DoS slowloris` | 0 | 807 | 3,761 | 806 | 5,374 |
+| `FTP-Patator` | 932 | 702 | 3,908 | 391 | 5,933 |
+| `Heartbleed` | 0 | 2 | 7 | 2 | 11 |
+| `Infiltration` | 0 | 6 | 25 | 5 | 36 |
+| `PortScan` | 0 | 13,623 | 63,573 | 13,623 | 90,819 |
+| `SSH-Patator` | 499 | 355 | 2,120 | 245 | 3,219 |
+| `Web Attack - Brute Force` | 0 | 221 | 1,029 | 220 | 1,470 |
+| `Web Attack - Sql Injection` | 0 | 4 | 14 | 3 | 21 |
+| `Web Attack - XSS` | 0 | 98 | 456 | 98 | 652 |
+| **Total** | **75,025** | **358,598** | **1,724,646** | **341,165** | **2,499,434** |
+
+### Comparison: Stratified Random Split (Optimistic Baseline)
+Total clean rows: **2,499,434** (Train: 1,749,598 | Val: 374,914 | Test: 374,922 | Purged: 0).
+
+| Label | Test | Train | Val | Total |
+|---|---|---|---|---|
+| `BENIGN` | 311,036 | 1,451,499 | 311,036 | 2,073,571 |
+| `Bot` | 293 | 1,367 | 293 | 1,953 |
+| `DDoS` | 19,203 | 89,611 | 19,202 | 128,016 |
+| `DoS GoldenEye` | 1,543 | 7,197 | 1,542 | 10,282 |
+| `DoS Hulk` | 25,928 | 120,994 | 25,927 | 172,849 |
+| `DoS Slowhttptest` | 785 | 3,659 | 784 | 5,228 |
+| `DoS slowloris` | 807 | 3,761 | 806 | 5,374 |
+| `FTP-Patator` | 890 | 4,153 | 890 | 5,933 |
+| `Heartbleed` | 2 | 7 | 2 | 11 |
+| `Infiltration` | 6 | 25 | 5 | 36 |
+| `PortScan` | 13,623 | 63,573 | 13,623 | 90,819 |
+| `SSH-Patator` | 483 | 2,253 | 483 | 3,219 |
+| `Web Attack - Brute Force` | 221 | 1,029 | 220 | 1,470 |
+| `Web Attack - Sql Injection` | 4 | 14 | 3 | 21 |
+| `Web Attack - XSS` | 98 | 456 | 98 | 652 |
+| **Total** | **374,922** | **1,749,598** | **374,914** | **2,499,434** |
+
+### Fallback Groups (Plain Index Cut)
+11 groups fell back to plain index cuts without time purging:
+1. `(Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv, DDoS)`: size=128,016 | purging 39.8% exceeds max 25.0%
+2. `(Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv, PortScan)`: size=90,819 | purging 51.9% exceeds max 25.0%
+3. `(Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv, Infiltration)`: size=36 | size < 500
+4. `(Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv, Web Attack - Brute Force)`: size=1,470 | purging 25.6% exceeds max 25.0%
+5. `(Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv, Web Attack - XSS)`: size=652 | purging 40.3% exceeds max 25.0%
+6. `(Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv, Web Attack - Sql Injection)`: size=21 | size < 500
+7. `(Wednesday-workingHours.pcap_ISCX.csv, DoS slowloris)`: size=5,374 | purging 37.6% exceeds max 25.0%
+8. `(Wednesday-workingHours.pcap_ISCX.csv, DoS Slowhttptest)`: size=5,228 | purging 50.6% exceeds max 25.0%
+9. `(Wednesday-workingHours.pcap_ISCX.csv, DoS Hulk)`: size=172,849 | purging 41.7% exceeds max 25.0%
+10. `(Wednesday-workingHours.pcap_ISCX.csv, DoS GoldenEye)`: size=10,282 | purging 40.1% exceeds max 25.0%
+11. `(Wednesday-workingHours.pcap_ISCX.csv, Heartbleed)`: size=11 | size < 500
+
+---
+
+## Known Limitations
+
+1. **Session & Tool Overfitting:** Attack traffic was generated using specific attack tools from specific IP addresses. Even within a chronological split, the same attack tool configuration appears across train and test partitions. Real-world accuracy against novel tool variants will be lower than lab test scores.
+2. **Extreme Class Imbalance:** Classes such as `Heartbleed` (11 flows total), `Web Attack - Sql Injection` (21 flows total), and `Infiltration` (36 flows total) have too few instances for statistically stable F1-scores.
+3. **Destination Port Memorization:** `Destination Port` is currently retained as a feature. In M3, feature importance and ablation tests must evaluate whether the Random Forest relies heavily on destination port (e.g., port 80 for Web Attacks, port 21 for FTP-Patator, port 22 for SSH-Patator).
+4. **Negative Values in Window Size Columns:** `Init_Win_bytes_forward` and `Init_Win_bytes_backward` contain values of `-1` (indicating that the TCP window size was unadvertised or flow was not an initial SYN handshake). These are valid semantic indicators in TCP analysis and are retained as-is.
+

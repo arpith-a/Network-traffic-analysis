@@ -30,16 +30,23 @@ data:
     - "Destination IP"
     - "Source Port"
     - "Timestamp"
+  timestamp_formats:
+    - "%d/%m/%Y %H:%M:%S"
+    - "%d/%m/%Y %H:%M"
+  pm_hour_threshold: 8
 
 # ---------------------------------------------------------------------------
 # training – model training settings
 # ---------------------------------------------------------------------------
 training:
   random_state: 42          # Seed for reproducibility across all random operations
+  train_fraction: 0.70      # Fraction of data used for model training
+  validation_fraction: 0.15 # Fraction of data used for validation / tuning
   test_fraction: 0.15       # Fraction of data held out as the final test set
-  validation_fraction: 0.15 # Fraction of remaining data used for validation / tuning
-  split_strategy: "chronological"  # "chronological" respects time order (safest);
-                                   # "random" is added as an optimistic comparison
+  split_strategy: "chronological_per_file_label"  # Chronological split per (file, label) group
+  purge_seconds: 120        # Time buffer (seconds) purged around split boundaries
+  max_purge_fraction: 0.25  # Maximum fraction of group allowed to be purged
+  min_group_size_for_purge: 500 # Minimum group size to apply boundary purge
 
 # ---------------------------------------------------------------------------
 # dashboard – Streamlit app settings
