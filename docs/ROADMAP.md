@@ -10,7 +10,7 @@ These milestones build the minimum viable product end-to-end before the full 14-
 | M1 | Download and inspect the CIC-IDS2017 dataset; verify column names and label distribution | **Done** |
 | M2 | Data cleaning and leakage-safe chronological train/validation/test split | **Done** |
 | M3 | Train and evaluate Random Forest (+ Decision Tree baseline); save model with joblib | **Done** |
-| M4 | Inference module: load saved model and classify flows from an uploaded CSV | Not started |
+| M4 | Inference module: load saved model and classify flows from an uploaded CSV | **Done** |
 | M5 | Traffic analysis functions: per-protocol counts, top talkers, attack breakdown | Not started |
 | M6 | Streamlit dashboard: file upload, traffic statistics, detected-attack visualisations | Not started |
 | M7 | End-to-end integration test on a held-out, unseen day of CIC-IDS2017 data | Not started |
