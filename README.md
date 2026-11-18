@@ -116,6 +116,31 @@ network-traffic-analyzer/
 
 ---
 
+## Launching the Streamlit Dashboard (MVP M6)
+
+To start the interactive web dashboard:
+
+```bash
+# Windows
+.\.venv\Scripts\streamlit.exe run src/nta/dashboard/app.py
+
+# Linux / macOS
+.venv/bin/streamlit run src/nta/dashboard/app.py
+```
+
+The web dashboard opens automatically in your browser at `http://localhost:8501`.
+
+### Dashboard Capabilities:
+1. **Interactive Data Ingestion:** Upload any CIC-IDS2017 flow CSV or explore the built-in held-out sample (`data/samples/sample_unseen_flows.csv`) with zero configuration.
+2. **Dynamic Detection Controls:** Adjust probability decision thresholds (`0.05` to `0.95`, defaulting to validation-tuned `0.25`), time aggregation frequencies (`1min` to `1h`), and top-N table limits directly in the sidebar.
+3. **Live Execution KPIs:** Instant security verdicts (attack rate, benign rate, high-risk counts, inference throughput) and network volume metrics (total bytes, packets, unique source/dest IPs, time span).
+4. **Traffic & Bottleneck Analysis:** Active time-window flow volume charts, bandwidth utilization tracking (`avg_bytes_per_sec`) with peak intervals, transport protocol breakdowns, and targeted destination port tables.
+5. **Security Alerts & Flow Explorer:** Filter flows by verdict, risk tier, source IP substring, or destination port, and export full or filtered predictions via one-click CSV download buttons.
+6. **Ground-Truth Evaluation:** Confusion matrix heatmap, binary metrics (Accuracy, Precision, Recall, F1, ROC-AUC, FPR), and per-attack-type detection recall charts when labeled flow files are uploaded.
+7. **Model Architecture & Benchmark:** Review Random Forest hyperparameters, chronological split rules with 120s boundary purge, top 20 Gini feature importances, and held-out test benchmark metrics across 358,598 unseen flows.
+
+---
+
 ## Running the Tests
 
 ```bash

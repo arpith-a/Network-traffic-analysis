@@ -103,7 +103,7 @@ def validate_schema(columns: Iterable[str], required: Iterable[str]) -> tuple[bo
     return ok, missing
 
 
-def read_csv_robust(path: str | Path, **kwargs: Any) -> Any:
+def read_csv_robust(path: Union[str, Path, Any], **kwargs: Any) -> Any:
     """
     Read a CSV file into a pandas DataFrame (or chunk generator if chunksize is passed),
     trying utf-8 first and falling back to latin-1 on UnicodeDecodeError.
@@ -112,42 +112,52 @@ def read_csv_robust(path: str | Path, **kwargs: Any) -> Any:
     Logs which encoding was used.
 
     Args:
-        path: Path to the CSV file.
+        path: Path to the CSV file or a readable file-like buffer.
         **kwargs: Additional keyword arguments passed to pd.read_csv.
 
     Returns:
         pd.DataFrame or TextFileReader/generator of DataFrames if chunksize was passed.
     """
-    csv_path = Path(path)
+    if isinstance(path, (str, Path)):
+        csv_target: Any = Path(path)
+        display_name = csv_target.name
+    else:
+        csv_target = path
+        display_name = getattr(path, "name", "buffer")
+
     call_kwargs = dict(kwargs)
     # Ensure low_memory=False as specified
     call_kwargs.setdefault("low_memory", False)
 
     # If encoding is already explicitly requested, honor it directly
     if "encoding" in call_kwargs:
-        return pd.read_csv(csv_path, **call_kwargs)
+        return pd.read_csv(csv_target, **call_kwargs)
 
     # Handle chunked read with robust fallback
     if "chunksize" in call_kwargs:
         def _robust_chunk_generator() -> Iterator[pd.DataFrame]:
             try:
-                reader = pd.read_csv(csv_path, encoding="utf-8", **call_kwargs)
+                if hasattr(csv_target, "seek"):
+                    csv_target.seek(0)
+                reader = pd.read_csv(csv_target, encoding="utf-8", **call_kwargs)
                 first = True
                 for chunk in reader:
                     if first:
-                        logger.info("Successfully started reading '%s' with utf-8 encoding.", csv_path.name)
+                        logger.info("Successfully started reading '%s' with utf-8 encoding.", display_name)
                         first = False
                     yield chunk
             except UnicodeDecodeError:
                 logger.warning(
                     "UTF-8 decoding failed for '%s'. Falling back to 'latin-1' encoding.",
-                    csv_path.name,
+                    display_name,
                 )
-                reader = pd.read_csv(csv_path, encoding="latin-1", **call_kwargs)
+                if hasattr(csv_target, "seek"):
+                    csv_target.seek(0)
+                reader = pd.read_csv(csv_target, encoding="latin-1", **call_kwargs)
                 first = True
                 for chunk in reader:
                     if first:
-                        logger.info("Successfully started reading '%s' with latin-1 encoding.", csv_path.name)
+                        logger.info("Successfully started reading '%s' with latin-1 encoding.", display_name)
                         first = False
                     yield chunk
 
@@ -155,17 +165,23 @@ def read_csv_robust(path: str | Path, **kwargs: Any) -> Any:
 
     # Non-chunked read
     try:
-        df = pd.read_csv(csv_path, encoding="utf-8", **call_kwargs)
-        logger.info("Successfully read '%s' using utf-8 encoding.", csv_path.name)
+        if hasattr(csv_target, "seek"):
+            csv_target.seek(0)
+        df = pd.read_csv(csv_target, encoding="utf-8", **call_kwargs)
+        logger.info("Successfully read '%s' using utf-8 encoding.", display_name)
         return df
-    except UnicodeDecodeError:
-        logger.warning(
-            "UTF-8 decoding failed for '%s'. Falling back to 'latin-1' encoding.",
-            csv_path.name,
-        )
-        df = pd.read_csv(csv_path, encoding="latin-1", **call_kwargs)
-        logger.info("Successfully read '%s' using latin-1 encoding.", csv_path.name)
-        return df
+    except (UnicodeDecodeError, Exception) as e:
+        if isinstance(e, UnicodeDecodeError) or "utf" in str(e).lower() or "decode" in str(e).lower():
+            logger.warning(
+                "UTF-8 decoding failed for '%s'. Falling back to 'latin-1' encoding.",
+                display_name,
+            )
+            if hasattr(csv_target, "seek"):
+                csv_target.seek(0)
+            df = pd.read_csv(csv_target, encoding="latin-1", **call_kwargs)
+            logger.info("Successfully read '%s' using latin-1 encoding.", display_name)
+            return df
+        raise
 
 
 def iter_chunks(path: str | Path, chunksize: int = 200_000, **kwargs: Any) -> Iterator[pd.DataFrame]:
