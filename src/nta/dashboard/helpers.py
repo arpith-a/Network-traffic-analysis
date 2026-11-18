@@ -22,6 +22,8 @@ from typing import Any, Dict, List, Optional, Union
 # Ensure matplotlib uses a writable cache directory in restricted sandbox environments
 os.environ.setdefault("MPLCONFIGDIR", tempfile.gettempdir())
 
+import matplotlib
+matplotlib.use("Agg")  # Non-interactive headless backend for clean, thread-safe rendering
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd

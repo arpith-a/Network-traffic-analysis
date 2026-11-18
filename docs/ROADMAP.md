@@ -13,7 +13,7 @@ These milestones build the minimum viable product end-to-end before the full 14-
 | M4 | Inference module: load saved model and classify flows from an uploaded CSV | **Done** |
 | M5 | Traffic analysis functions: per-protocol counts, top talkers, attack breakdown | **Done** |
 | M6 | Streamlit dashboard: file upload, traffic statistics, detected-attack visualisations | **Done** |
-| M7 | End-to-end integration test on a held-out, unseen day of CIC-IDS2017 data | Not started |
+| M7 | End-to-end integration test on a held-out, unseen day of CIC-IDS2017 data | **Done** |
 
 > **Note:** M0 is marked **Done** only after all five verification commands in the M0 spec passed without any FAIL lines.
 
