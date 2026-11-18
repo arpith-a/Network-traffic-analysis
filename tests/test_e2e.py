@@ -242,3 +242,118 @@ def test_e2e_threshold_monotonicity(
             f"Benign count decreased when threshold rose from {thresholds[i]} ({benign_counts[i]}) "
             f"to {thresholds[i+1]} ({benign_counts[i+1]})"
         )
+
+
+
+def test_e2e_single_class_benign_evaluation(
+    app_bundle: Dict[str, Any],
+) -> None:
+    """
+    Verify that predict_flows does NOT crash when ground-truth labels are 100% BENIGN.
+
+    This simulates uploading Monday-WorkingHours.pcap_ISCX.csv (which contains zero
+    attacks). The critical guard is in compute_binary_metrics: roc_auc_score and
+    average_precision_score raise ValueError when y_true has only one class. The
+    system must return roc_auc=None and pr_auc=None gracefully.
+    """
+    pipeline = app_bundle["pipeline"]
+    spec = app_bundle["spec"]
+
+    # Build a small synthetic all-benign DataFrame with the required feature columns
+    feature_cols = spec["feature_columns"]
+    n_rows = 50
+    rng = np.random.RandomState(42)
+    data = {col: rng.rand(n_rows).astype("float32") for col in feature_cols}
+    # Add a Label column that is 100% BENIGN
+    data["Label"] = "BENIGN"
+    df_benign = pd.DataFrame(data)
+
+    res = predict_flows(df_benign, pipeline=pipeline, spec=spec, threshold=0.50)
+
+    # Must not crash — evaluation must exist since Label column was provided
+    assert res["evaluation"] is not None, "Evaluation should be populated for labeled data"
+
+    bm = res["evaluation"]["binary_metrics"]
+
+    # ROC-AUC and PR-AUC must be None (not a crash) for single-class y_true
+    assert bm["roc_auc"] is None, "roc_auc must be None for single-class ground truth"
+    assert bm["pr_auc"] is None, "pr_auc must be None for single-class ground truth"
+
+    # Accuracy must be meaningful (all correctly classified as benign or some false alarms)
+    assert 0.0 <= bm["accuracy"] <= 1.0
+
+    # Confusion matrix values must be non-negative integers
+    cm = bm["confusion_matrix"]
+    assert cm["tn"] + cm["fp"] == n_rows, "All rows should be counted in TN + FP"
+    assert cm["fn"] == 0 and cm["tp"] == 0, "No true attacks exist"
+
+
+def test_e2e_empty_filter_returns_gracefully(
+    app_bundle: Dict[str, Any],
+    sample_csv_path: Path,
+) -> None:
+    """
+    Verify that filter_predictions_df returns an empty DataFrame (not crash)
+    when filter criteria match zero rows, and that prepare_download_csv handles it.
+    """
+    from nta.dashboard.helpers import filter_predictions_df
+
+    pipeline = app_bundle["pipeline"]
+    spec = app_bundle["spec"]
+
+    raw_df = read_csv_robust(sample_csv_path, nrows=100)
+    res = predict_flows(raw_df, pipeline=pipeline, spec=spec, threshold=0.50)
+    preds_df = res["predictions_df"]
+
+    # Filter with an impossible Source IP query
+    filtered = filter_predictions_df(
+        preds_df,
+        source_ip_query="999.999.999.999",
+    )
+
+    assert isinstance(filtered, pd.DataFrame)
+    assert len(filtered) == 0, "No flows should match an impossible IP"
+
+    # prepare_download_csv must handle empty DataFrame without crash
+    csv_bytes = prepare_download_csv(filtered)
+    assert isinstance(csv_bytes, bytes)
+    assert len(csv_bytes) > 0, "Even empty DataFrame should produce header-only CSV bytes"
+
+    # Round-trip parse should give 0 rows
+    parsed_back = pd.read_csv(io.BytesIO(csv_bytes))
+    assert len(parsed_back) == 0
+
+
+def test_e2e_buffer_reuse_across_threshold_changes(
+    app_bundle: Dict[str, Any],
+    sample_csv_path: Path,
+) -> None:
+    """
+    Verify that the same raw DataFrame can be scored multiple times at different
+    thresholds (simulating Streamlit slider reruns) without buffer exhaustion
+    or stale-state errors.
+    """
+    pipeline = app_bundle["pipeline"]
+    spec = app_bundle["spec"]
+
+    # Read once, predict multiple times (simulating Streamlit caching + slider changes)
+    raw_df = read_csv_robust(sample_csv_path, nrows=200)
+
+    results = []
+    for th in [0.10, 0.25, 0.50, 0.75]:
+        res = predict_flows(raw_df, pipeline=pipeline, spec=spec, threshold=th)
+        results.append(res)
+
+    # All results must have the same row count
+    row_counts = [len(r["predictions_df"]) for r in results]
+    assert len(set(row_counts)) == 1, "Row count must not change across threshold reruns"
+
+    # Probabilities must be identical across all runs (threshold only changes the label)
+    probs_first = results[0]["predictions_df"]["prob_attack"].to_numpy()
+    for r in results[1:]:
+        np.testing.assert_allclose(
+            probs_first,
+            r["predictions_df"]["prob_attack"].to_numpy(),
+            atol=1e-9,
+            err_msg="Probabilities changed between threshold reruns — buffer corruption!",
+        )

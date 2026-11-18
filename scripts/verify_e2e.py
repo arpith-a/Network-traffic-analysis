@@ -80,22 +80,23 @@ def record_assertion(results_list: List[Dict[str, Any]], check_name: str, passed
 
 def is_loopback_available() -> bool:
     """Check if loopback TCP sockets can connect in the current sandbox environment."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    c = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s.settimeout(0.3)
         s.bind(("127.0.0.1", 0))
         s.listen(1)
         port = s.getsockname()[1]
-        c = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         c.settimeout(0.3)
         c.connect(("127.0.0.1", port))
         conn, _ = s.accept()
         conn.close()
-        c.close()
-        s.close()
         return True
     except Exception:
         return False
+    finally:
+        c.close()
+        s.close()
 
 
 def main() -> None:

@@ -299,7 +299,7 @@ def compute_protocol_distribution(df: pd.DataFrame) -> pd.DataFrame:
     total_valid = len(valid_df)
     records = []
 
-    for proto_val, group in valid_df.groupby(proto_col, dropna=True):
+    for proto_val, group in valid_df.groupby(proto_col, dropna=True, observed=True):
         proto_name = _format_protocol_name(proto_val)
         cnt = len(group)
         if "pred_is_attack" in group.columns:
@@ -356,7 +356,7 @@ def compute_top_talkers(df: pd.DataFrame, top_n: int = 10) -> Dict[str, pd.DataF
     # 1. Top Source IPs
     if src_col is not None and not valid_df.empty:
         src_records = []
-        for src_val, group in valid_df.groupby(src_col, dropna=True):
+        for src_val, group in valid_df.groupby(src_col, dropna=True, observed=True):
             cnt = len(group)
             if "pred_is_attack" in group.columns:
                 att = int((group["pred_is_attack"] == 1).sum())
@@ -387,7 +387,7 @@ def compute_top_talkers(df: pd.DataFrame, top_n: int = 10) -> Dict[str, pd.DataF
     # 2. Top Destination IPs
     if dst_ip_col is not None and not valid_df.empty:
         dst_records = []
-        for dst_val, group in valid_df.groupby(dst_ip_col, dropna=True):
+        for dst_val, group in valid_df.groupby(dst_ip_col, dropna=True, observed=True):
             cnt = len(group)
             if "pred_is_attack" in group.columns:
                 att = int((group["pred_is_attack"] == 1).sum())
@@ -420,7 +420,7 @@ def compute_top_talkers(df: pd.DataFrame, top_n: int = 10) -> Dict[str, pd.DataF
         attack_flows = valid_df[valid_df["pred_is_attack"] == 1]
         if not attack_flows.empty:
             atk_records = []
-            for src_val, group in attack_flows.groupby(src_col, dropna=True):
+            for src_val, group in attack_flows.groupby(src_col, dropna=True, observed=True):
                 cnt = len(group)
                 max_prob = (
                     round(float(group["prob_attack"].max()), 4)
@@ -493,7 +493,7 @@ def compute_top_ports(df: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
         return pd.DataFrame(columns=expected_cols)
 
     records = []
-    for port_val, group in valid_df.groupby(port_col, dropna=True):
+    for port_val, group in valid_df.groupby(port_col, dropna=True, observed=True):
         try:
             port_int: Union[int, str] = int(round(float(port_val)))
         except (ValueError, TypeError):
