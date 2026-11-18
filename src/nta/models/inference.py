@@ -249,12 +249,35 @@ def predict_flows(
         "Flow Duration",
         "Total Fwd Packets",
         "Total Backward Packets",
+        "Total Length of Fwd Packets",
+        "Total Length of Bwd Packets",
         "Flow Bytes/s",
         "Flow Packets/s",
     ]
     for col in context_columns:
         if col in X.columns and col not in predictions_df.columns:
             predictions_df[col] = X[col]
+
+    # Computed volume columns on valid rows for traffic analysis (MVP M5):
+    # - total_packets = Total Fwd Packets + Total Backward Packets
+    # - total_bytes = Total Length of Fwd Packets + Total Length of Bwd Packets
+    if "Total Fwd Packets" in predictions_df.columns and "Total Backward Packets" in predictions_df.columns:
+        total_pkts = pd.Series(np.nan, index=predictions_df.index, dtype=float)
+        if valid_count > 0:
+            total_pkts.loc[valid_mask] = (
+                predictions_df.loc[valid_mask, "Total Fwd Packets"]
+                + predictions_df.loc[valid_mask, "Total Backward Packets"]
+            )
+        predictions_df["total_packets"] = total_pkts
+
+    if "Total Length of Fwd Packets" in predictions_df.columns and "Total Length of Bwd Packets" in predictions_df.columns:
+        total_b = pd.Series(np.nan, index=predictions_df.index, dtype=float)
+        if valid_count > 0:
+            total_b.loc[valid_mask] = (
+                predictions_df.loc[valid_mask, "Total Length of Fwd Packets"]
+                + predictions_df.loc[valid_mask, "Total Length of Bwd Packets"]
+            )
+        predictions_df["total_bytes"] = total_b
 
     predictions_df["prob_attack"] = prob_attack
     predictions_df["pred_is_attack"] = pred_is_attack

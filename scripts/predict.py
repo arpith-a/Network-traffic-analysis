@@ -32,6 +32,7 @@ from typing import Any, Dict, Optional
 import numpy as np
 import pandas as pd
 
+from nta.analysis import analyze_traffic
 from nta.config import get_path
 from nta.logger import get_logger
 from nta.models.inference import run_inference_on_file
@@ -70,6 +71,12 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Optional limit on number of rows to read from the input file.",
+    )
+    parser.add_argument(
+        "--no-analyze",
+        action="store_true",
+        default=False,
+        help="Disable automatic traffic analysis summary (traffic analysis is run by default).",
     )
     return parser.parse_args()
 
@@ -204,7 +211,114 @@ def main() -> None:
         print(display_df.to_string())
 
     # -------------------------------------------------------------------------
-    # 5. OUTPUT DESTINATION
+    # 5. TRAFFIC ANALYSIS SUMMARY (MVP M5)
+    # -------------------------------------------------------------------------
+    if not args.no_analyze:
+        analysis = analyze_traffic(preds_df)
+        kpis = analysis["kpis"]
+        proto_df = analysis["protocols"]
+        top_talkers = analysis["top_talkers"]
+        top_ports_df = analysis["top_ports"]
+        time_df = analysis["traffic_over_time"]
+
+        print_section("TRAFFIC ANALYSIS — NETWORK BEHAVIOR & PROTOCOLS (M5)")
+
+        # 5a. Overview KPIs
+        print("Traffic Volume & Endpoint Overview:")
+        bytes_val = kpis.get("total_bytes")
+        if bytes_val is not None:
+            bytes_mb = bytes_val / (1024 * 1024)
+            print(f"  Total Data Volume       : {bytes_val:>12,} bytes ({bytes_mb:.2f} MB)")
+        else:
+            print(f"  Total Data Volume       :          N/A (byte count columns absent)")
+
+        pkts_val = kpis.get("total_packets")
+        if pkts_val is not None:
+            print(f"  Total Packets           : {pkts_val:>12,}")
+        else:
+            print(f"  Total Packets           :          N/A (packet count columns absent)")
+
+        src_ips = kpis.get("unique_src_ips")
+        dst_ips = kpis.get("unique_dst_ips")
+        dst_ports = kpis.get("unique_dst_ports")
+        print(f"  Unique Source IPs       : {src_ips if src_ips is not None else 'N/A':>12}")
+        print(f"  Unique Destination IPs  : {dst_ips if dst_ips is not None else 'N/A':>12}")
+        print(f"  Unique Dest Ports       : {dst_ports if dst_ports is not None else 'N/A':>12}")
+
+        ts_start = kpis.get("time_span_start")
+        ts_end = kpis.get("time_span_end")
+        if ts_start and ts_end:
+            print(f"  Capture Time Span       : {ts_start} -> {ts_end}")
+        else:
+            print(f"  Capture Time Span       : N/A (Timestamp absent or invalid)")
+
+        # 5b. Protocol Distribution
+        print("\n[ Protocol Breakdown ]")
+        if not proto_df.empty:
+            proto_display = proto_df.copy()
+            proto_display["flow_share_pct"] = proto_display["flow_share_pct"].map(lambda x: f"{x:.2f}%")
+            proto_display["attack_rate_pct"] = proto_display["attack_rate_pct"].map(lambda x: f"{x:.2f}%")
+            print(proto_display.to_string(index=False))
+        else:
+            print("No protocol information available in uploaded data.")
+
+        # 5c. Top Talkers
+        print("\n[ Top 5 Source IP Addresses ]")
+        top_src = top_talkers.get("top_source_ips", pd.DataFrame())
+        if not top_src.empty:
+            src_disp = top_src.head(5).copy()
+            src_disp["attack_rate_pct"] = src_disp["attack_rate_pct"].map(lambda x: f"{x:.2f}%")
+            if "total_bytes" in src_disp.columns:
+                src_disp["total_bytes"] = src_disp["total_bytes"].map(lambda x: f"{x:,}")
+            print(src_disp.to_string(index=False))
+        else:
+            print("No Source IP data available.")
+
+        print("\n[ Top 5 Most Aggressive Attack Sources ]")
+        top_atk = top_talkers.get("top_attack_sources", pd.DataFrame())
+        if not top_atk.empty:
+            atk_disp = top_atk.head(5).copy()
+            atk_disp["max_prob_attack"] = atk_disp["max_prob_attack"].map(lambda x: f"{x:.4f}")
+            if "total_bytes" in atk_disp.columns:
+                atk_disp["total_bytes"] = atk_disp["total_bytes"].map(lambda x: f"{x:,}")
+            print(atk_disp.to_string(index=False))
+        else:
+            print("No attack sources detected.")
+
+        # 5d. Top Destination Ports
+        print("\n[ Top 10 Targeted Destination Ports ]")
+        if not top_ports_df.empty:
+            ports_disp = top_ports_df.head(10).copy()
+            ports_disp["attack_rate_pct"] = ports_disp["attack_rate_pct"].map(lambda x: f"{x:.2f}%")
+            if "total_bytes" in ports_disp.columns:
+                ports_disp["total_bytes"] = ports_disp["total_bytes"].map(lambda x: f"{x:,}")
+            print(ports_disp.to_string(index=False))
+        else:
+            print("No Destination Port data available.")
+
+        # 5e. Peak Traffic Windows
+        print("\n[ Top 5 Peak 5-Minute Traffic Intervals by Flow Count ]")
+        if not time_df.empty:
+            peak_flows = time_df.sort_values(by="total_flows", ascending=False).head(5).copy()
+            peak_flows["time_bucket"] = peak_flows["time_bucket"].astype(str)
+            peak_flows["avg_bytes_per_sec"] = peak_flows["avg_bytes_per_sec"].map(lambda x: f"{x:,.2f} B/s")
+            if "total_bytes" in peak_flows.columns:
+                peak_flows["total_bytes"] = peak_flows["total_bytes"].map(lambda x: f"{x:,}")
+            print(peak_flows.to_string(index=False))
+
+            if time_df["attack_flows"].sum() > 0:
+                print("\n[ Top 5 Peak 5-Minute Traffic Intervals by Attack Count ]")
+                peak_attacks = time_df.sort_values(by="attack_flows", ascending=False).head(5).copy()
+                peak_attacks["time_bucket"] = peak_attacks["time_bucket"].astype(str)
+                peak_attacks["avg_bytes_per_sec"] = peak_attacks["avg_bytes_per_sec"].map(lambda x: f"{x:,.2f} B/s")
+                if "total_bytes" in peak_attacks.columns:
+                    peak_attacks["total_bytes"] = peak_attacks["total_bytes"].map(lambda x: f"{x:,}")
+                print(peak_attacks.to_string(index=False))
+        else:
+            print("No timestamp data available for time-series aggregation.")
+
+    # -------------------------------------------------------------------------
+    # 6. OUTPUT DESTINATION
     # -------------------------------------------------------------------------
     if args.output:
         print_section("OUTPUT ARTIFACT")
