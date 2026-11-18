@@ -47,6 +47,34 @@ training:
   purge_seconds: 120        # Time buffer (seconds) purged around split boundaries
   max_purge_fraction: 0.25  # Maximum fraction of group allowed to be purged
   min_group_size_for_purge: 500 # Minimum group size to apply boundary purge
+  target_col: "is_attack"   # Binary classification target column
+  n_jobs: 4                 # Worker CPU threads capped for memory safety
+
+  # Baseline model parameters (M3)
+  dt_baseline_params:
+    max_depth: 15
+    min_samples_leaf: 10
+    class_weight: "balanced"
+    random_state: 42
+
+  # Random Forest candidate architectures for validation selection (M3)
+  rf_candidates:
+    - name: "rf_depth16_100trees"
+      n_estimators: 100
+      max_depth: 16
+      min_samples_leaf: 5
+      max_features: "sqrt"
+      max_samples: 0.25
+      class_weight: "balanced_subsample"
+      random_state: 42
+    - name: "rf_depth24_150trees"
+      n_estimators: 150
+      max_depth: 24
+      min_samples_leaf: 2
+      max_features: "sqrt"
+      max_samples: 0.25
+      class_weight: "balanced_subsample"
+      random_state: 42
 
 # ---------------------------------------------------------------------------
 # dashboard – Streamlit app settings
