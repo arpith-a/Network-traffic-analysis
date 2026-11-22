@@ -28,6 +28,7 @@ from scapy.layers.inet import IP, TCP, UDP
 from scapy.packet import Packet
 from scapy.utils import wrpcap
 
+from nta.analysis.bottlenecks import detect_bottlenecks
 from nta.capture.flow_builder import FlowBuilder
 from nta.capture.sniffer import PacketCaptureEngine, list_network_interfaces
 from nta.config import get_config, get_path
@@ -432,6 +433,54 @@ def print_hybrid_detection_report(
     print("=" * 80 + "\n")
 
 
+def print_bottleneck_report(bottleneck_results: Dict[str, Any]) -> None:
+    """Print executive terminal report of Phase 6 traffic & bottleneck analysis."""
+    summary = bottleneck_results.get("summary", {})
+    findings = bottleneck_results.get("findings", [])
+    ps_df = bottleneck_results.get("packet_size_distribution", pd.DataFrame())
+
+    print("\n" + "=" * 80)
+    print("  NTA TRAFFIC ANALYSIS & BOTTLENECK DETECTION REPORT (PHASE 6)")
+    print("=" * 80)
+    peak_bps = summary.get("peak_bytes_per_sec", 0.0)
+    peak_util = summary.get("peak_utilization_pct", 0.0)
+    avg_jitter = summary.get("overall_avg_jitter_ms", 0.0)
+    retx_tot = summary.get("total_retransmissions", 0)
+
+    print(f"Peak Bandwidth Throughput : {peak_bps:,.2f} B/s ({peak_bps / 1024:.2f} KB/s)")
+    print(f"Peak Link Utilization     : {peak_util:.1f}% of reference link capacity")
+    print(f"Average Inter-Arrival Jitter: {avg_jitter:.2f} ms")
+    print(f"Total TCP Retransmissions : {retx_tot:,} packets")
+    print("-" * 80)
+
+    # Packet size distribution
+    print("[ Packet Size Distribution ]")
+    if not ps_df.empty:
+        print(f"{'Packet Size Bucket':<25} | {'Flows':>8} | {'Share':>7} | {'Attacks':>8}")
+        print("-" * 55)
+        for _, row in ps_df.iterrows():
+            print(
+                f"{str(row['size_bucket']):<25} | "
+                f"{int(row['flow_count']):>8,d} | "
+                f"{float(row['share_pct']):>6.1f}% | "
+                f"{int(row['attack_flows']):>8,d}"
+            )
+    print("-" * 80)
+
+    # Bottleneck findings
+    print(f"[ Network Bottleneck Findings ({len(findings)} detected) ]")
+    if not findings:
+        print("  [*] No network bottlenecks or performance degradations detected.")
+    else:
+        for idx, f in enumerate(findings, 1):
+            w_info = f" (Window: {f.window_start[:19]} to {f.window_end[:19]})" if f.window_start and f.window_end else ""
+            print(f"  [{idx}] [{f.severity}] {f.indicator_type}{w_info}")
+            print(f"      Entity : {f.entity}")
+            print(f"      Metric : {f.metric_value:.2f} (Threshold: {f.threshold:.2f})")
+            print(f"      Details: {f.description}")
+    print("=" * 80 + "\n")
+
+
 def parse_cli_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Packet Capture, PCAP Replay, and Multi-Tier Hybrid Intrusion Detection (Phase 7)."
@@ -488,6 +537,11 @@ def parse_cli_args() -> argparse.Namespace:
         type=float,
         default=None,
         help="Decision anomaly score threshold override for Isolation Forest.",
+    )
+    parser.add_argument(
+        "--no-bottlenecks",
+        action="store_true",
+        help="Disable Phase 6 traffic & bottleneck analysis reporting.",
     )
     parser.add_argument(
         "--output",
@@ -614,6 +668,13 @@ def main() -> None:
                 out_file.parent.mkdir(parents=True, exist_ok=True)
                 scored_df.to_csv(out_file, index=False)
                 print(f"[+] Exported {len(scored_df):,} scored flows to: {out_file}\n")
+
+        # ---------------------------------------------------------------------
+        # Phase 6: Traffic & Bottleneck Analysis
+        # ---------------------------------------------------------------------
+        if not args.no_bottlenecks:
+            bottleneck_results = detect_bottlenecks(flow_records)
+            print_bottleneck_report(bottleneck_results)
 
 
 if __name__ == "__main__":

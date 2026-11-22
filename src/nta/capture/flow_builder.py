@@ -17,7 +17,7 @@ import datetime
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
@@ -92,6 +92,10 @@ class ActiveFlow:
     bwd_fin_seen: bool = False
     rst_seen: bool = False
 
+    # TCP retransmission tracking
+    seen_tcp_segments: Set[Tuple[str, int, int]] = field(default_factory=set)
+    tcp_retransmissions: int = 0
+
     def add_packet(self, pkt: ParsedPacket, is_forward: bool) -> None:
         """Update flow accumulators with an incoming packet."""
         self.last_time = pkt.timestamp
@@ -115,6 +119,17 @@ class ActiveFlow:
         for flag_name, is_set in pkt.tcp_flags.items():
             if is_set and flag_name in self.tcp_flag_counts:
                 self.tcp_flag_counts[flag_name] += 1
+
+        # TCP retransmission tracking
+        if pkt.protocol == 6 and pkt.tcp_seq is not None:
+            direction = "fwd" if is_forward else "bwd"
+            is_syn = pkt.tcp_flags.get("syn", False) and not pkt.tcp_flags.get("ack", False)
+            if pkt.payload_len > 0 or is_syn:
+                seg_key = (direction, int(pkt.tcp_seq), int(pkt.payload_len))
+                if seg_key in self.seen_tcp_segments:
+                    self.tcp_retransmissions += 1
+                else:
+                    self.seen_tcp_segments.add(seg_key)
 
     def to_flow_dict(self) -> Dict[str, Any]:
         """
@@ -193,6 +208,7 @@ class ActiveFlow:
             "PSH Flag Count": float(self.tcp_flag_counts["psh"]),
             "ACK Flag Count": float(self.tcp_flag_counts["ack"]),
             "URG Flag Count": float(self.tcp_flag_counts["urg"]),
+            "TCP Retransmissions": int(self.tcp_retransmissions),
             # Exact 20 Live Features in models/live_feature_spec.json
             "Average Packet Size": np.float32(avg_packet_size),
             "Bwd Packet Length Mean": np.float32(bwd_len_mean),

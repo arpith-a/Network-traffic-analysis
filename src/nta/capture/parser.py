@@ -56,6 +56,7 @@ class ParsedPacket:
     protocol: int
     ip_len: int
     payload_len: int
+    tcp_seq: Optional[int] = None
     tcp_flags: Dict[str, bool] = field(
         default_factory=lambda: {
             "fin": False,
@@ -96,7 +97,8 @@ def parse_scapy_packet(pkt: Any) -> Optional[ParsedPacket]:
         protocol = int(ip_layer.proto)
 
         # Wire length of the IPv4 packet
-        total_ip_len = int(ip_layer.len) if hasattr(ip_layer, "len") and ip_layer.len > 0 else len(ip_layer)
+        raw_len = getattr(ip_layer, "len", None)
+        total_ip_len = int(raw_len) if raw_len is not None and raw_len > 0 else len(ip_layer)
 
         # Packet timestamp
         pkt_time = float(getattr(pkt, "time", time.time()))
@@ -104,6 +106,7 @@ def parse_scapy_packet(pkt: Any) -> Optional[ParsedPacket]:
         src_port = 0
         dst_port = 0
         payload_len = 0
+        tcp_seq: Optional[int] = None
         tcp_flags = {
             "fin": False,
             "syn": False,
@@ -118,6 +121,7 @@ def parse_scapy_packet(pkt: Any) -> Optional[ParsedPacket]:
             src_port = int(tcp_layer.sport)
             dst_port = int(tcp_layer.dport)
             payload_len = len(tcp_layer.payload) if hasattr(tcp_layer, "payload") else 0
+            tcp_seq = int(tcp_layer.seq) if hasattr(tcp_layer, "seq") else None
 
             # Extract TCP flags cleanly
             flags = tcp_layer.flags
@@ -148,6 +152,7 @@ def parse_scapy_packet(pkt: Any) -> Optional[ParsedPacket]:
             protocol=protocol,
             ip_len=total_ip_len,
             payload_len=payload_len,
+            tcp_seq=tcp_seq,
             tcp_flags=tcp_flags,
         )
 

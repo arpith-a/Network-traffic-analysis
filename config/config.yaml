@@ -154,3 +154,19 @@ detection:
     - 6667                          # IRC (common botnet C2 channel)
     - 31337                         # Back Orifice
 
+# ---------------------------------------------------------------------------
+# bottlenecks – Phase 6 Traffic Analysis Expansion & Bottleneck Detection
+# ---------------------------------------------------------------------------
+bottlenecks:
+  window_seconds: 10.0                      # Duration in seconds of each rolling window bucket
+  max_rolling_windows: 360                  # Maximum rolling windows retained (e.g. 1 hour at 10s)
+  link_capacity_bytes_per_sec: 1250000.0    # 10 Mbps reference link capacity (1,250,000 B/s); adjust to 12.5 MB/s (100 Mbps) or 125 MB/s (1 Gbps)
+  high_utilization_pct: 70.0                # Threshold percentage for high link bandwidth utilization
+  sustained_windows: 3                      # Number of consecutive windows required to flag sustained congestion
+  retransmission_min_count: 5               # Minimum TCP retransmissions in a window to flag degradation
+  retransmission_rate_pct: 5.0              # Minimum retransmission percentage of total packets to flag
+  high_jitter_ms: 50.0                      # High packet inter-arrival time standard deviation threshold in ms
+  host_dominance_pct: 60.0                  # Single host bandwidth dominance threshold percentage
+  host_dominance_min_bytes: 10000           # Minimum bytes transferred for host dominance evaluation
+
+
