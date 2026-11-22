@@ -268,6 +268,26 @@ See [docs/ATTACK_SIMULATION.md](docs/ATTACK_SIMULATION.md) for detailed mathemat
 
 ---
 
+## Performance Evaluation & Generalization Benchmarking (Phase 12)
+
+Phase 12 provides a reproducible system resource profiler and generalization benchmark engine (`src/nta/analysis/performance.py`, CLI `scripts/evaluate_performance.py`):
+1. **End-to-End Pipeline Profiling**: Measures packets/sec, flows/sec, stage latencies (mean $\pm$ std ms), CPU %, peak physical memory (RSS), and attack-start-to-first-alert delay across all 4 stages of the PCAP replay pipeline.
+2. **CSV Batch Inference Profiling**: High-throughput batch inference (2,868 flows/sec scoring rate, 0.35 ms/flow).
+3. **M2 Generalization Benchmark (Monday-Thursday $\to$ Friday)**: Evaluates Supervised Live RF vs Unsupervised Isolation Forest trained strictly on **1,894,244** Mon-Thu flows and tested on **605,190** Friday flows with 100% unseen zero-day attacks (DDoS: 63.35% recall, PortScan: 0.38% flow recall -> mitigated by Phase 7 stateful rules, Bot: 2.30% iForest recall, Benign Specificity: 99.72%).
+4. **Publication Benchmark Figures**: 3 clean 300 DPI figures in `docs/figures/` (`phase12_pipeline_latency.png`, `phase12_unseen_friday_experiment.png`, `phase12_system_results_summary.png`).
+
+```bash
+# Quick dry-run test (n_runs=1, fast subsample):
+python scripts/evaluate_performance.py --dry-run
+
+# Full benchmark evaluation (n_runs=3, full 2.5M rows):
+python scripts/evaluate_performance.py
+```
+
+See [docs/PERFORMANCE_EVALUATION.md](docs/PERFORMANCE_EVALUATION.md) for full empirical tables, testbed specs, and engineering analysis.
+
+---
+
 ## Running the Tests
 
 ```bash

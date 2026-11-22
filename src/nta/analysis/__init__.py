@@ -17,6 +17,13 @@ from nta.analysis.bottlenecks import (
     compute_packet_size_distribution,
     detect_bottlenecks,
 )
+from nta.analysis.performance import (
+    ProcessResourceMonitor,
+    benchmark_csv_batch_inference,
+    benchmark_pcap_pipeline,
+    get_system_hardware_info,
+    run_unseen_friday_experiment,
+)
 from nta.analysis.traffic import (
     analyze_traffic,
     compute_overview_kpis,
@@ -37,4 +44,9 @@ __all__ = [
     "BottleneckFinding",
     "RollingWindowTracker",
     "detect_bottlenecks",
+    "ProcessResourceMonitor",
+    "benchmark_pcap_pipeline",
+    "benchmark_csv_batch_inference",
+    "run_unseen_friday_experiment",
+    "get_system_hardware_info",
 ]
