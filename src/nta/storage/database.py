@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 import sqlite3
 import threading
 from pathlib import Path
@@ -28,6 +29,19 @@ from nta.detection.engine import DetectionVerdict
 from nta.logger import get_logger
 
 logger = get_logger("nta.storage.database")
+
+
+def _safe_float(val: Any, default: Optional[float] = 0.0) -> Optional[float]:
+    """Convert value to float safely, mapping None, NaN, and +/- Inf to default."""
+    if val is None:
+        return default
+    try:
+        f = float(val)
+        if math.isnan(f) or math.isinf(f):
+            return default
+        return f
+    except (ValueError, TypeError):
+        return default
 
 
 class TelemetryDatabase:
@@ -186,12 +200,12 @@ class TelemetryDatabase:
         for idx, v in enumerate(verdicts):
             raw_f = raw_flows[idx] if raw_flows and idx < len(raw_flows) else {}
             # Compute bytes and packets
-            fwd_b = float(raw_f.get("Total Length of Fwd Packets", 0.0) or 0.0)
-            bwd_b = float(raw_f.get("Total Length of Bwd Packets", 0.0) or 0.0)
+            fwd_b = _safe_float(raw_f.get("Total Length of Fwd Packets", 0.0), 0.0)
+            bwd_b = _safe_float(raw_f.get("Total Length of Bwd Packets", 0.0), 0.0)
             tot_b = fwd_b + bwd_b
 
-            fwd_p = float(raw_f.get("Total Fwd Packets", 0.0) or 0.0)
-            bwd_p = float(raw_f.get("Total Backward Packets", 0.0) or 0.0)
+            fwd_p = _safe_float(raw_f.get("Total Fwd Packets", 0.0), 0.0)
+            bwd_p = _safe_float(raw_f.get("Total Backward Packets", 0.0), 0.0)
             tot_p = fwd_p + bwd_p
 
             proto_num = None
@@ -212,11 +226,11 @@ class TelemetryDatabase:
                 proto_num,
                 tot_b,
                 tot_p,
-                float(v.rf_prob),
-                float(v.iforest_score),
+                _safe_float(v.rf_prob, 0.0),
+                _safe_float(v.iforest_score, 0.0),
                 v.verdict,
                 v.severity,
-                float(v.confidence),
+                _safe_float(v.confidence, 0.0),
                 1 if v.is_alert else 0,
                 json.dumps(v.sources_triggered),
                 v.detected_at,
@@ -291,7 +305,7 @@ class TelemetryDatabase:
                     """,
                     (
                         int(alert_record.get("occurrence_count", 1)),
-                        float(alert_record.get("confidence", 0.0)),
+                        _safe_float(alert_record.get("confidence", 0.0), 0.0),
                         str(alert_record.get("severity", "MEDIUM")),
                         str(alert_record.get("last_seen") or now_iso),
                         sources_json,
@@ -320,7 +334,7 @@ class TelemetryDatabase:
                         alert_record.get("dst_port"),
                         str(alert_record.get("verdict", "UNKNOWN")),
                         str(alert_record.get("severity", "MEDIUM")),
-                        float(alert_record.get("confidence", 0.0)),
+                        _safe_float(alert_record.get("confidence", 0.0), 0.0),
                         sources_json,
                         str(alert_record.get("reason", "")),
                         int(alert_record.get("occurrence_count", 1)),
@@ -363,15 +377,15 @@ class TelemetryDatabase:
                 str(row.get("window_start", "")),
                 str(row.get("window_end", "")),
                 int(row.get("flow_count", 0)),
-                float(row.get("total_bytes", 0.0)),
-                float(row.get("total_packets", 0.0)),
-                float(row.get("bytes_per_sec", 0.0)),
-                float(row.get("utilization_pct", 0.0)),
-                float(row.get("avg_jitter_ms", 0.0)),
+                _safe_float(row.get("total_bytes", 0.0), 0.0),
+                _safe_float(row.get("total_packets", 0.0), 0.0),
+                _safe_float(row.get("bytes_per_sec", 0.0), 0.0),
+                _safe_float(row.get("utilization_pct", 0.0), 0.0),
+                _safe_float(row.get("avg_jitter_ms", 0.0), 0.0),
                 int(row.get("tcp_retransmissions", 0)),
-                float(row.get("retransmission_rate_pct", 0.0)),
+                _safe_float(row.get("retransmission_rate_pct", 0.0), 0.0),
                 str(row.get("top_host_ip", "")),
-                float(row.get("top_host_share_pct", 0.0)),
+                _safe_float(row.get("top_host_share_pct", 0.0), 0.0),
                 total_findings,
                 now_iso,
             ))
@@ -564,14 +578,25 @@ class TelemetryDatabase:
                 "db_path": str(self.db_path),
             }
 
+    get_summary = get_db_summary
+    get_telemetry_summary = get_db_summary
+
     def close(self) -> None:
         """Close the underlying SQLite database connection cleanly."""
         with self._lock:
-            if self._conn:
+            if self._conn is not None:
                 try:
                     self._conn.close()
                 except Exception:
                     pass
+                finally:
+                    self._conn = None
+
+    def __del__(self) -> None:
+        try:
+            self.close()
+        except Exception:
+            pass
 
     def __enter__(self) -> TelemetryDatabase:
         return self

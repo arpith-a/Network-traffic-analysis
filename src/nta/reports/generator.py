@@ -107,11 +107,23 @@ def normalize_report_payload(
     model_benchmarks_df: Optional[pd.DataFrame] = None,
     session_id: Optional[str] = None,
     generated_at: Optional[str] = None,
+    **kwargs: Any,
 ) -> Dict[str, Any]:
     """
     Normalize and validate the unified payload dictionary required for HTML and PDF reports.
     Provides robust fallbacks for all missing or empty sections.
     """
+    if source_label == "Unknown Source" and "source" in kwargs:
+        source_label = str(kwargs["source"])
+    if alerts_df is None and "alerts" in kwargs:
+        alerts_df = kwargs["alerts"]
+    if verdicts_df is None and "verdicts" in kwargs:
+        verdicts_df = kwargs["verdicts"]
+    if bottlenecks_result is None and "bottlenecks" in kwargs:
+        bottlenecks_result = kwargs["bottlenecks"]
+    if model_benchmarks_df is None and "benchmarks" in kwargs:
+        model_benchmarks_df = kwargs["benchmarks"]
+
     if generated_at is None:
         generated_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -315,10 +327,10 @@ def generate_html_report(
 
             src_ip = html.escape(str(row.get("src_ip", "0.0.0.0")))
             dst_ip = html.escape(str(row.get("dst_ip", "0.0.0.0")))
-            src_p = row.get("src_port")
-            dst_p = row.get("dst_port")
-            src_str = f"{src_ip}:{src_p}" if pd.notna(src_p) else src_ip
-            dst_str = f"{dst_ip}:{dst_p}" if pd.notna(dst_p) else dst_ip
+            src_p = html.escape(str(row.get("src_port"))) if pd.notna(row.get("src_port")) else ""
+            dst_p = html.escape(str(row.get("dst_port"))) if pd.notna(row.get("dst_port")) else ""
+            src_str = f"{src_ip}:{src_p}" if src_p else src_ip
+            dst_str = f"{dst_ip}:{dst_p}" if dst_p else dst_ip
 
             srcs_trig = html.escape(str(row.get("sources_triggered") or row.get("reasons") or "N/A"))
 
@@ -1211,7 +1223,7 @@ def generate_csv_report(
     output_path: Optional[Union[Path, str]] = None,
 ) -> bytes:
     """
-    Export DataFrame to UTF-8 encoded CSV bytes.
+    Export DataFrame to UTF-8 encoded CSV bytes with CSV formula injection mitigation.
 
     Args:
         alerts_or_flows_df: DataFrame containing alerts or flow telemetry.
@@ -1220,7 +1232,26 @@ def generate_csv_report(
     Returns:
         UTF-8 encoded CSV bytes.
     """
-    csv_bytes = alerts_or_flows_df.to_csv(index=False).encode("utf-8")
+    df_export = alerts_or_flows_df.copy()
+
+    # Mitigate CSV formula injection: prefix string cells starting with =, +, @, \t, \r, or non-numeric - with '
+    def _sanitize_csv_val(val: Any) -> Any:
+        if isinstance(val, str) and len(val) > 0:
+            first = val[0]
+            if first in ("=", "+", "@", "\t", "\r"):
+                return f"'{val}"
+            elif first == "-":
+                try:
+                    float(val)
+                except ValueError:
+                    return f"'{val}"
+        return val
+
+    for col in df_export.columns:
+        if df_export[col].dtype == object or pd.api.types.is_string_dtype(df_export[col]):
+            df_export[col] = df_export[col].map(_sanitize_csv_val)
+
+    csv_bytes = df_export.to_csv(index=False).encode("utf-8")
     if output_path is not None:
         out = Path(output_path).resolve()
         out.parent.mkdir(parents=True, exist_ok=True)

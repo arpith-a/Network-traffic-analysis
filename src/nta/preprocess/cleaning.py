@@ -168,15 +168,15 @@ def standardize_flows(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
 
     for col in feature_cols:
         series = out[col]
-        initial_nan += int(series.isna().sum())
+        initial_nan += int(np.sum(np.asarray(series.isna())))
 
         # Count string representations of infinity
-        if series.dtype == "object":
+        if getattr(series, "dtype", None) == "object":
             str_series = series.astype(str).str.strip().str.lower()
             pos_str = str_series.isin(["infinity", "+infinity", "inf", "+inf"])
             neg_str = str_series.isin(["-infinity", "-inf"])
-            total_pos_inf += int(pos_str.sum())
-            total_neg_inf += int(neg_str.sum())
+            total_pos_inf += int(np.sum(np.asarray(pos_str)))
+            total_neg_inf += int(np.sum(np.asarray(neg_str)))
             # Replace string infs with NaN before to_numeric
             if pos_str.any() or neg_str.any():
                 series = series.copy()
@@ -187,8 +187,8 @@ def standardize_flows(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
 
         # Count numeric infs
         if np.issubdtype(numeric_series.dtype, np.floating):
-            pos_num = int(np.isposinf(numeric_series).sum())
-            neg_num = int(np.isneginf(numeric_series).sum())
+            pos_num = int(np.sum(np.isposinf(numeric_series)))
+            neg_num = int(np.sum(np.isneginf(numeric_series)))
             total_pos_inf += pos_num
             total_neg_inf += neg_num
             if pos_num > 0 or neg_num > 0:
@@ -196,7 +196,7 @@ def standardize_flows(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
 
         # Cast to float32
         out[col] = numeric_series.astype("float32")
-        final_nan += int(out[col].isna().sum())
+        final_nan += int(np.sum(np.asarray(out[col].isna())))
 
     nan_coerced_new = final_nan - (initial_nan + total_pos_inf + total_neg_inf)
     stats = {

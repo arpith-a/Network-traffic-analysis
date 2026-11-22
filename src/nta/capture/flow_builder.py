@@ -98,7 +98,10 @@ class ActiveFlow:
 
     def add_packet(self, pkt: ParsedPacket, is_forward: bool) -> None:
         """Update flow accumulators with an incoming packet."""
-        self.last_time = pkt.timestamp
+        if pkt.timestamp < self.start_time:
+            self.start_time = pkt.timestamp
+        if pkt.timestamp > self.last_time:
+            self.last_time = pkt.timestamp
         self.timestamps.append(pkt.timestamp)
 
         pkt_len = pkt.packet_len
@@ -135,13 +138,18 @@ class ActiveFlow:
         """
         Finalize accumulators into a dictionary record with exact contract features.
         """
+        # Sort timestamps to ensure monotonic non-decreasing order for out-of-order packets
+        sorted_ts = sorted(self.timestamps) if self.timestamps else [self.start_time]
+        self.start_time = sorted_ts[0]
+        self.last_time = sorted_ts[-1]
+
         # Duration calculation in microseconds
         duration_sec = max(0.0, self.last_time - self.start_time)
         flow_duration_us = duration_sec * 1_000_000.0
 
         # Inter-arrival times (microseconds)
-        if len(self.timestamps) > 1:
-            diffs_sec = np.diff(self.timestamps)
+        if len(sorted_ts) > 1:
+            diffs_sec = np.maximum(0.0, np.diff(sorted_ts))
             iats_us = diffs_sec * 1_000_000.0
             flow_iat_min = float(np.min(iats_us))
             flow_iat_max = float(np.max(iats_us))

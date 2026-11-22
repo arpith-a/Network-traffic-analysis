@@ -94,9 +94,6 @@ def validate_and_prepare_upload(
     Raises:
         ValueError: If required feature columns from spec are missing.
     """
-    if df_raw.empty:
-        raise ValueError("Uploaded file is empty (0 rows).")
-
     # Standardize column headers and types
     df_std, _ = standardize_flows(df_raw)
     feature_columns: List[str] = spec.get("feature_columns", [])
@@ -108,6 +105,21 @@ def validate_and_prepare_upload(
             f"Uploaded data is missing {len(missing_features)} required feature columns: "
             f"{missing_features}"
         )
+
+    if df_raw.empty:
+        valid_mask = pd.Series(dtype=bool, index=df_raw.index)
+        X = pd.DataFrame(columns=feature_columns, dtype="float32", index=df_raw.index)
+        meta = pd.DataFrame(index=df_raw.index)
+        for col in IDENTIFIER_COLUMNS:
+            if col in df_std.columns:
+                meta[col] = df_std[col]
+        for coord in ["Destination Port", "Protocol"]:
+            if coord in df_std.columns and coord not in meta.columns:
+                meta[coord] = df_std[coord]
+        if "Label" in df_std.columns:
+            meta["ground_truth_label"] = pd.Series(dtype=str, index=df_raw.index)
+            meta["ground_truth_is_attack"] = pd.Series(dtype=int, index=df_raw.index)
+        return valid_mask, X, meta
 
     # Extract X strictly in spec feature ordering as float32
     X = df_std[feature_columns].astype("float32")
