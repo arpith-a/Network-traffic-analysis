@@ -74,6 +74,7 @@ def save_model_bundle(
     metadata: Dict[str, Any],
     model_dir: Optional[Path] = None,
     filename: str = "rf_ids_pipeline.joblib",
+    metadata_filename: str = "model_metadata.json",
 ) -> Tuple[Path, Path]:
     """
     Persist a trained model pipeline and accompanying JSON metadata.
@@ -83,6 +84,7 @@ def save_model_bundle(
         metadata: Dictionary containing training parameters, metrics, and schema.
         model_dir: Directory where artifacts will be saved (defaults to models_dir).
         filename: Name of the joblib model file (default: "rf_ids_pipeline.joblib").
+        metadata_filename: Name of the metadata file (default: "model_metadata.json").
 
     Returns:
         Tuple of (model_file_path, metadata_file_path).
@@ -94,7 +96,7 @@ def save_model_bundle(
 
     model_dir.mkdir(parents=True, exist_ok=True)
     model_path = model_dir / filename
-    metadata_path = model_dir / "model_metadata.json"
+    metadata_path = model_dir / metadata_filename
 
     # Ensure required library versions are recorded in metadata
     meta_to_save = dict(metadata)
@@ -121,6 +123,7 @@ def save_model_bundle(
 def load_model_bundle(
     model_dir: Optional[Path] = None,
     filename: str = "rf_ids_pipeline.joblib",
+    metadata_filename: str = "model_metadata.json",
 ) -> Tuple[Pipeline, Dict[str, Any]]:
     """
     Load a saved model pipeline and its corresponding JSON metadata.
@@ -128,6 +131,7 @@ def load_model_bundle(
     Args:
         model_dir: Directory where artifacts reside (defaults to models_dir).
         filename: Name of the joblib model file (default: "rf_ids_pipeline.joblib").
+        metadata_filename: Name of the metadata file (default: "model_metadata.json").
 
     Returns:
         Tuple of (loaded_pipeline, loaded_metadata_dict).
@@ -141,7 +145,7 @@ def load_model_bundle(
         model_dir = Path(model_dir)
 
     model_path = model_dir / filename
-    metadata_path = model_dir / "model_metadata.json"
+    metadata_path = model_dir / metadata_filename
 
     if not model_path.exists():
         raise FileNotFoundError(

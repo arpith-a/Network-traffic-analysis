@@ -90,3 +90,13 @@ logging:
   level: INFO          # Minimum severity to record: DEBUG < INFO < WARNING < ERROR
   max_bytes: 1000000   # Rotate the log file when it reaches ~1 MB
   backup_count: 3      # Number of rotated log files to keep alongside the current one
+
+# ---------------------------------------------------------------------------
+# live_features – Phase 3 live-compatible feature selection & model settings
+# ---------------------------------------------------------------------------
+live_features:
+  corr_threshold: 0.95
+  target_feature_count: 20
+  live_model_filename: "rf_live_pipeline.joblib"
+  live_metadata_filename: "rf_live_metadata.json"
+  live_spec_filename: "live_feature_spec.json"

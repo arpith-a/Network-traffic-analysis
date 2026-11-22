@@ -1,0 +1,179 @@
+{
+  "feature_order": [
+    "Average Packet Size",
+    "Bwd Packet Length Mean",
+    "Packet Length Variance",
+    "Bwd Packet Length Std",
+    "Packet Length Std",
+    "Total Length of Fwd Packets",
+    "Destination Port",
+    "Total Length of Bwd Packets",
+    "Fwd Packet Length Max",
+    "Flow IAT Max",
+    "Fwd Packet Length Mean",
+    "Flow IAT Mean",
+    "Flow IAT Std",
+    "Flow Bytes/s",
+    "Bwd Packet Length Min",
+    "Flow Duration",
+    "Flow IAT Min",
+    "Min Packet Length",
+    "Flow Packets/s",
+    "Fwd Packet Length Min"
+  ],
+  "total_features": 20,
+  "conventions": {
+    "direction_rule": "The first packet observed for a given 5-tuple defines the forward direction (src -> dst). Any subsequent packet with reversed source/destination endpoints (dst -> src) belongs to the backward direction.",
+    "idle_timeout_seconds": 120.0,
+    "active_timeout_seconds": 1800.0,
+    "units": {
+      "durations": "microseconds (us)",
+      "inter_arrival_times": "microseconds (us)",
+      "lengths": "bytes",
+      "rates": "bytes/second and packets/second",
+      "counts": "integer counts cast to float32"
+    }
+  },
+  "features": {
+    "Average Packet Size": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "bidirectional",
+      "formula": "sum(len(p) for p in all_packets) / len(all_packets)",
+      "description": "Average packet size across all packets in the flow."
+    },
+    "Bwd Packet Length Mean": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "backward",
+      "formula": "mean([len(p) for p in bwd_packets]) if bwd_packets else 0.0",
+      "description": "Mean packet length observed in the backward direction."
+    },
+    "Packet Length Variance": {
+      "dtype": "float32",
+      "unit": "bytes^2",
+      "direction": "bidirectional",
+      "formula": "var([len(p) for p in all_packets]) if len(all_packets) > 1 else 0.0",
+      "description": "Variance of packet lengths across all packets in the flow."
+    },
+    "Bwd Packet Length Std": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "backward",
+      "formula": "std([len(p) for p in bwd_packets]) if len(bwd_packets) > 1 else 0.0",
+      "description": "Standard deviation of packet lengths in the backward direction."
+    },
+    "Packet Length Std": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "bidirectional",
+      "formula": "std([len(p) for p in all_packets]) if len(all_packets) > 1 else 0.0",
+      "description": "Standard deviation of packet lengths across the flow."
+    },
+    "Total Length of Fwd Packets": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "forward",
+      "formula": "sum(len(pkt) for pkt in fwd_packets)",
+      "description": "Total byte length of all packets transmitted in the forward direction."
+    },
+    "Destination Port": {
+      "dtype": "float32",
+      "unit": "port_number",
+      "direction": "forward (destination of initial packet)",
+      "formula": "pkt[TCP].dport if TCP in pkt else (pkt[UDP].dport if UDP in pkt else 0)",
+      "description": "Transport-layer destination port number (0 - 65535) of the initial flow packet."
+    },
+    "Total Length of Bwd Packets": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "backward",
+      "formula": "sum(len(pkt) for pkt in bwd_packets)",
+      "description": "Total byte length of all packets transmitted in the backward direction."
+    },
+    "Fwd Packet Length Max": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "forward",
+      "formula": "max([len(p) for p in fwd_packets], default=0.0)",
+      "description": "Maximum packet length observed in the forward direction."
+    },
+    "Flow IAT Max": {
+      "dtype": "float32",
+      "unit": "microseconds",
+      "direction": "bidirectional",
+      "formula": "max([t[i] - t[i-1] for i in range(1, len(t))], default=0.0) * 1e6",
+      "description": "Maximum packet inter-arrival time in microseconds."
+    },
+    "Fwd Packet Length Mean": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "forward",
+      "formula": "mean([len(p) for p in fwd_packets]) if fwd_packets else 0.0",
+      "description": "Mean packet length observed in the forward direction."
+    },
+    "Flow IAT Mean": {
+      "dtype": "float32",
+      "unit": "microseconds",
+      "direction": "bidirectional",
+      "formula": "mean([t[i] - t[i-1] for i in range(1, len(t))]) * 1e6 if len(t) > 1 else 0.0",
+      "description": "Mean inter-arrival time between consecutive packets in microseconds."
+    },
+    "Flow IAT Std": {
+      "dtype": "float32",
+      "unit": "microseconds",
+      "direction": "bidirectional",
+      "formula": "std([t[i] - t[i-1] for i in range(1, len(t))]) * 1e6 if len(t) > 2 else 0.0",
+      "description": "Standard deviation of packet inter-arrival times in microseconds."
+    },
+    "Flow Bytes/s": {
+      "dtype": "float32",
+      "unit": "bytes/second",
+      "direction": "bidirectional",
+      "formula": "(total_fwd_bytes + total_bwd_bytes) / ((last_pkt_time - first_pkt_time) if duration > 0 else 1e-6)",
+      "description": "Total bytes transferred across both directions divided by flow duration in seconds."
+    },
+    "Bwd Packet Length Min": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "backward",
+      "formula": "min([len(p) for p in bwd_packets], default=0.0)",
+      "description": "Minimum packet length observed in the backward direction."
+    },
+    "Flow Duration": {
+      "dtype": "float32",
+      "unit": "microseconds",
+      "direction": "bidirectional",
+      "formula": "(last_pkt_timestamp - first_pkt_timestamp) * 1e6",
+      "description": "Elapsed duration between the first and last packet observed in the flow."
+    },
+    "Flow IAT Min": {
+      "dtype": "float32",
+      "unit": "microseconds",
+      "direction": "bidirectional",
+      "formula": "min([t[i] - t[i-1] for i in range(1, len(t))], default=0.0) * 1e6",
+      "description": "Minimum packet inter-arrival time in microseconds."
+    },
+    "Min Packet Length": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "bidirectional",
+      "formula": "min([len(p) for p in all_packets], default=0.0)",
+      "description": "Minimum packet length across all packets in the flow."
+    },
+    "Flow Packets/s": {
+      "dtype": "float32",
+      "unit": "packets/second",
+      "direction": "bidirectional",
+      "formula": "(total_fwd_pkts + total_bwd_pkts) / ((last_pkt_time - first_pkt_time) if duration > 0 else 1e-6)",
+      "description": "Total packets transferred across both directions divided by flow duration in seconds."
+    },
+    "Fwd Packet Length Min": {
+      "dtype": "float32",
+      "unit": "bytes",
+      "direction": "forward",
+      "formula": "min([len(p) for p in fwd_packets], default=0.0)",
+      "description": "Minimum packet length observed in the forward direction."
+    }
+  }
+}

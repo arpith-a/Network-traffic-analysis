@@ -1,0 +1,539 @@
+{
+  "model_name": "rf_live_compatible_20features",
+  "description": "Compact live-computable Random Forest IDS model for Phase 3 and Phase 5 Scapy capture.",
+  "target_name": "is_attack",
+  "benign_label": "BENIGN",
+  "feature_count": 20,
+  "feature_columns": [
+    "Average Packet Size",
+    "Bwd Packet Length Mean",
+    "Packet Length Variance",
+    "Bwd Packet Length Std",
+    "Packet Length Std",
+    "Total Length of Fwd Packets",
+    "Destination Port",
+    "Total Length of Bwd Packets",
+    "Fwd Packet Length Max",
+    "Flow IAT Max",
+    "Fwd Packet Length Mean",
+    "Flow IAT Mean",
+    "Flow IAT Std",
+    "Flow Bytes/s",
+    "Bwd Packet Length Min",
+    "Flow Duration",
+    "Flow IAT Min",
+    "Min Packet Length",
+    "Flow Packets/s",
+    "Fwd Packet Length Min"
+  ],
+  "decision_threshold": 0.5,
+  "default_threshold": 0.5,
+  "training_timestamp": "2026-11-22T07:38:37.420632+00:00",
+  "split_strategy": "chronological_per_file_label",
+  "hyperparameters": {
+    "bootstrap": true,
+    "ccp_alpha": 0.0,
+    "class_weight": "balanced_subsample",
+    "criterion": "gini",
+    "max_depth": 24,
+    "max_features": "sqrt",
+    "max_leaf_nodes": null,
+    "max_samples": 0.25,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 2,
+    "min_samples_split": 2,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": null,
+    "n_estimators": 150,
+    "n_jobs": 4,
+    "oob_score": false,
+    "random_state": 42,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "selection_summary": {
+    "candidate_count": 31,
+    "correlation_threshold": 0.95,
+    "pruned_features_count": 6,
+    "dropped_pairs": [
+      {
+        "feature_dropped": "Total Backward Packets",
+        "feature_kept": "Total Fwd Packets",
+        "correlation": 0.9997
+      },
+      {
+        "feature_dropped": "Total Fwd Packets",
+        "feature_kept": "Total Length of Bwd Packets",
+        "correlation": 0.9981
+      },
+      {
+        "feature_dropped": "Packet Length Mean",
+        "feature_kept": "Average Packet Size",
+        "correlation": 0.998
+      },
+      {
+        "feature_dropped": "Max Packet Length",
+        "feature_kept": "Packet Length Std",
+        "correlation": 0.9833
+      },
+      {
+        "feature_dropped": "Bwd Packet Length Max",
+        "feature_kept": "Bwd Packet Length Std",
+        "correlation": 0.9826
+      },
+      {
+        "feature_dropped": "Fwd Packet Length Std",
+        "feature_kept": "Fwd Packet Length Max",
+        "correlation": 0.9676
+      }
+    ],
+    "feature_importances": [
+      {
+        "feature": "Average Packet Size",
+        "importance": 0.091646
+      },
+      {
+        "feature": "Bwd Packet Length Mean",
+        "importance": 0.089698
+      },
+      {
+        "feature": "Packet Length Variance",
+        "importance": 0.086951
+      },
+      {
+        "feature": "Bwd Packet Length Std",
+        "importance": 0.082943
+      },
+      {
+        "feature": "Packet Length Std",
+        "importance": 0.076063
+      },
+      {
+        "feature": "Total Length of Fwd Packets",
+        "importance": 0.063292
+      },
+      {
+        "feature": "Destination Port",
+        "importance": 0.060223
+      },
+      {
+        "feature": "Total Length of Bwd Packets",
+        "importance": 0.034771
+      },
+      {
+        "feature": "Fwd Packet Length Max",
+        "importance": 0.030779
+      },
+      {
+        "feature": "Flow IAT Max",
+        "importance": 0.02233
+      },
+      {
+        "feature": "Fwd Packet Length Mean",
+        "importance": 0.018145
+      },
+      {
+        "feature": "Flow IAT Mean",
+        "importance": 0.01612
+      },
+      {
+        "feature": "Flow IAT Std",
+        "importance": 0.014415
+      },
+      {
+        "feature": "Flow Bytes/s",
+        "importance": 0.013674
+      },
+      {
+        "feature": "Bwd Packet Length Min",
+        "importance": 0.013113
+      },
+      {
+        "feature": "Flow Duration",
+        "importance": 0.012337
+      },
+      {
+        "feature": "Flow IAT Min",
+        "importance": 0.01148
+      },
+      {
+        "feature": "Min Packet Length",
+        "importance": 0.010588
+      },
+      {
+        "feature": "Flow Packets/s",
+        "importance": 0.009787
+      },
+      {
+        "feature": "Fwd Packet Length Min",
+        "importance": 0.009771
+      }
+    ]
+  },
+  "validation_metrics": {
+    "default": {
+      "threshold": 0.5,
+      "precision": 0.9958,
+      "recall": 0.9866,
+      "f1": 0.9912,
+      "false_positive_rate": 0.00094,
+      "tp": 62262,
+      "fp": 260,
+      "fn": 847,
+      "tn": 277796
+    },
+    "optimal": {
+      "threshold": 0.5,
+      "precision": 0.9958,
+      "recall": 0.9866,
+      "f1": 0.9912,
+      "false_positive_rate": 0.00094,
+      "tp": 62262,
+      "fp": 260,
+      "fn": 847,
+      "tn": 277796
+    },
+    "threshold_sweep": [
+      {
+        "threshold": 0.15,
+        "precision": 0.9777,
+        "recall": 0.9939,
+        "f1": 0.9857,
+        "false_positive_rate": 0.00515,
+        "tp": 62726,
+        "fp": 1431,
+        "fn": 383,
+        "tn": 276625
+      },
+      {
+        "threshold": 0.2,
+        "precision": 0.982,
+        "recall": 0.9937,
+        "f1": 0.9878,
+        "false_positive_rate": 0.00414,
+        "tp": 62712,
+        "fp": 1150,
+        "fn": 397,
+        "tn": 276906
+      },
+      {
+        "threshold": 0.25,
+        "precision": 0.9853,
+        "recall": 0.9921,
+        "f1": 0.9887,
+        "false_positive_rate": 0.00337,
+        "tp": 62610,
+        "fp": 936,
+        "fn": 499,
+        "tn": 277120
+      },
+      {
+        "threshold": 0.3,
+        "precision": 0.988,
+        "recall": 0.9908,
+        "f1": 0.9894,
+        "false_positive_rate": 0.00273,
+        "tp": 62529,
+        "fp": 760,
+        "fn": 580,
+        "tn": 277296
+      },
+      {
+        "threshold": 0.35,
+        "precision": 0.9897,
+        "recall": 0.9895,
+        "f1": 0.9896,
+        "false_positive_rate": 0.00233,
+        "tp": 62445,
+        "fp": 648,
+        "fn": 664,
+        "tn": 277408
+      },
+      {
+        "threshold": 0.4,
+        "precision": 0.9919,
+        "recall": 0.9886,
+        "f1": 0.9902,
+        "false_positive_rate": 0.00184,
+        "tp": 62389,
+        "fp": 512,
+        "fn": 720,
+        "tn": 277544
+      },
+      {
+        "threshold": 0.45,
+        "precision": 0.9942,
+        "recall": 0.9876,
+        "f1": 0.9909,
+        "false_positive_rate": 0.00132,
+        "tp": 62325,
+        "fp": 366,
+        "fn": 784,
+        "tn": 277690
+      },
+      {
+        "threshold": 0.5,
+        "precision": 0.9958,
+        "recall": 0.9866,
+        "f1": 0.9912,
+        "false_positive_rate": 0.00094,
+        "tp": 62262,
+        "fp": 260,
+        "fn": 847,
+        "tn": 277796
+      },
+      {
+        "threshold": 0.55,
+        "precision": 0.9972,
+        "recall": 0.9843,
+        "f1": 0.9907,
+        "false_positive_rate": 0.00062,
+        "tp": 62118,
+        "fp": 173,
+        "fn": 991,
+        "tn": 277883
+      },
+      {
+        "threshold": 0.6,
+        "precision": 0.998,
+        "recall": 0.9835,
+        "f1": 0.9907,
+        "false_positive_rate": 0.00044,
+        "tp": 62067,
+        "fp": 123,
+        "fn": 1042,
+        "tn": 277933
+      },
+      {
+        "threshold": 0.65,
+        "precision": 0.9985,
+        "recall": 0.9823,
+        "f1": 0.9903,
+        "false_positive_rate": 0.00034,
+        "tp": 61994,
+        "fp": 94,
+        "fn": 1115,
+        "tn": 277962
+      },
+      {
+        "threshold": 0.7,
+        "precision": 0.9991,
+        "recall": 0.9815,
+        "f1": 0.9902,
+        "false_positive_rate": 0.00021,
+        "tp": 61940,
+        "fp": 58,
+        "fn": 1169,
+        "tn": 277998
+      },
+      {
+        "threshold": 0.75,
+        "precision": 0.9993,
+        "recall": 0.9798,
+        "f1": 0.9895,
+        "false_positive_rate": 0.00016,
+        "tp": 61835,
+        "fp": 44,
+        "fn": 1274,
+        "tn": 278012
+      },
+      {
+        "threshold": 0.8,
+        "precision": 0.9994,
+        "recall": 0.9779,
+        "f1": 0.9885,
+        "false_positive_rate": 0.00014,
+        "tp": 61712,
+        "fp": 38,
+        "fn": 1397,
+        "tn": 278018
+      },
+      {
+        "threshold": 0.85,
+        "precision": 0.9995,
+        "recall": 0.9761,
+        "f1": 0.9876,
+        "false_positive_rate": 0.00011,
+        "tp": 61598,
+        "fp": 31,
+        "fn": 1511,
+        "tn": 278025
+      }
+    ]
+  },
+  "test_metrics": {
+    "winning_rf_default": {
+      "accuracy": 0.9904935331485396,
+      "precision": 0.9941180336487907,
+      "recall": 0.9519958462482496,
+      "f1": 0.9726010882407311,
+      "roc_auc": 0.9957152457767706,
+      "pr_auc": 0.9929083190036786,
+      "confusion_matrix": {
+        "tn": 294683,
+        "fp": 358,
+        "fn": 3051,
+        "tp": 60506
+      },
+      "false_positive_rate": 0.001213390681295142
+    },
+    "winning_rf_optimal": {
+      "accuracy": 0.9904935331485396,
+      "precision": 0.9941180336487907,
+      "recall": 0.9519958462482496,
+      "f1": 0.9726010882407311,
+      "roc_auc": 0.9957152457767706,
+      "pr_auc": 0.9929083190036786,
+      "confusion_matrix": {
+        "tn": 294683,
+        "fp": 358,
+        "fn": 3051,
+        "tp": 60506
+      },
+      "false_positive_rate": 0.001213390681295142,
+      "threshold": 0.5
+    }
+  },
+  "per_attack_recall_test": {
+    "BENIGN": {
+      "Type": "Normal",
+      "Total Flows": 295041,
+      "Detected as Attack": 358,
+      "Missed / Benign": 294683,
+      "Detection Rate (%)": 99.88,
+      "Metric Note": "False Alarm Rate: 0.12%"
+    },
+    "Bot": {
+      "Type": "Attack",
+      "Total Flows": 280,
+      "Detected as Attack": 0,
+      "Missed / Benign": 280,
+      "Detection Rate (%)": 0.0,
+      "Metric Note": "Recall: 0.00%"
+    },
+    "DDoS": {
+      "Type": "Attack",
+      "Total Flows": 19203,
+      "Detected as Attack": 19137,
+      "Missed / Benign": 66,
+      "Detection Rate (%)": 99.66,
+      "Metric Note": "Recall: 99.66%"
+    },
+    "DoS GoldenEye": {
+      "Type": "Attack",
+      "Total Flows": 1543,
+      "Detected as Attack": 1539,
+      "Missed / Benign": 4,
+      "Detection Rate (%)": 99.74,
+      "Metric Note": "Recall: 99.74%"
+    },
+    "DoS Hulk": {
+      "Type": "Attack",
+      "Total Flows": 25928,
+      "Detected as Attack": 23568,
+      "Missed / Benign": 2360,
+      "Detection Rate (%)": 90.9,
+      "Metric Note": "Recall: 90.90%"
+    },
+    "DoS Slowhttptest": {
+      "Type": "Attack",
+      "Total Flows": 785,
+      "Detected as Attack": 763,
+      "Missed / Benign": 22,
+      "Detection Rate (%)": 97.2,
+      "Metric Note": "Recall: 97.20%"
+    },
+    "DoS slowloris": {
+      "Type": "Attack",
+      "Total Flows": 807,
+      "Detected as Attack": 663,
+      "Missed / Benign": 144,
+      "Detection Rate (%)": 82.16,
+      "Metric Note": "Recall: 82.16%"
+    },
+    "FTP-Patator": {
+      "Type": "Attack",
+      "Total Flows": 702,
+      "Detected as Attack": 696,
+      "Missed / Benign": 6,
+      "Detection Rate (%)": 99.15,
+      "Metric Note": "Recall: 99.15%"
+    },
+    "Heartbleed": {
+      "Type": "Attack",
+      "Total Flows": 2,
+      "Detected as Attack": 1,
+      "Missed / Benign": 1,
+      "Detection Rate (%)": 50.0,
+      "Metric Note": "Recall: 50.00%"
+    },
+    "Infiltration": {
+      "Type": "Attack",
+      "Total Flows": 6,
+      "Detected as Attack": 0,
+      "Missed / Benign": 6,
+      "Detection Rate (%)": 0.0,
+      "Metric Note": "Recall: 0.00%"
+    },
+    "PortScan": {
+      "Type": "Attack",
+      "Total Flows": 13623,
+      "Detected as Attack": 13546,
+      "Missed / Benign": 77,
+      "Detection Rate (%)": 99.43,
+      "Metric Note": "Recall: 99.43%"
+    },
+    "SSH-Patator": {
+      "Type": "Attack",
+      "Total Flows": 355,
+      "Detected as Attack": 316,
+      "Missed / Benign": 39,
+      "Detection Rate (%)": 89.01,
+      "Metric Note": "Recall: 89.01%"
+    },
+    "Web Attack - Brute Force": {
+      "Type": "Attack",
+      "Total Flows": 221,
+      "Detected as Attack": 194,
+      "Missed / Benign": 27,
+      "Detection Rate (%)": 87.78,
+      "Metric Note": "Recall: 87.78%"
+    },
+    "Web Attack - Sql Injection": {
+      "Type": "Attack",
+      "Total Flows": 4,
+      "Detected as Attack": 0,
+      "Missed / Benign": 4,
+      "Detection Rate (%)": 0.0,
+      "Metric Note": "Recall: 0.00%"
+    },
+    "Web Attack - XSS": {
+      "Type": "Attack",
+      "Total Flows": 98,
+      "Detected as Attack": 83,
+      "Missed / Benign": 15,
+      "Detection Rate (%)": 84.69,
+      "Metric Note": "Recall: 84.69%"
+    }
+  },
+  "inference_latency": {
+    "sample_size": 50000,
+    "n_runs": 5,
+    "total_time_seconds": 0.15111658000096212,
+    "us_per_flow": 3.02,
+    "flows_per_second": 330870.4
+  },
+  "comparison_vs_full_mvp": {
+    "full_features_count": 70,
+    "live_features_count": 20,
+    "accuracy_delta": -0.00687,
+    "f1_delta": -0.01994,
+    "latency_ratio": 0.85
+  },
+  "library_versions": {
+    "scikit-learn": "1.9.1",
+    "pandas": "3.1.1",
+    "numpy": "2.4.6",
+    "joblib": "1.6.0"
+  }
+}
