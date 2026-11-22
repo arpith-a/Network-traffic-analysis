@@ -132,3 +132,25 @@ anomaly_detection:
       max_samples: 1024
       max_features: 0.8
       random_state: 42
+
+# ---------------------------------------------------------------------------
+# detection – Phase 7 Hybrid Detection Engine & Stateful Rule Settings
+# ---------------------------------------------------------------------------
+detection:
+  window_seconds: 60.0              # Sliding window duration for stateful rules
+  iforest_threshold_mode: "f1_optimal"  # 'f1_optimal' (0.5530) or 'fpr_calibrated' (0.4565)
+  port_scan_distinct_ports: 15      # Distinct destination ports within window to flag scan
+  syn_flood_syn_count: 20           # Minimum SYN packets within window to flag SYN flood
+  syn_flood_max_ack_ratio: 0.20     # Max ratio of ACK/SYN to classify as incomplete handshake
+  dos_high_pps_threshold: 500.0     # Single-flow packet rate threshold for volumetric DoS
+  dos_min_fwd_packets: 10           # Minimum forward packets required for rate-based DoS
+  suspicious_rst_count: 10          # Cumulative RST packets within window to flag suspicious
+  suspicious_ports:                 # Well-known backdoor / exploit / malicious destination ports
+    - 23                            # Telnet (plaintext brute force)
+    - 444                           # SNPP / Metasploit payload
+    - 1337                          # Elite / standard backdoor
+    - 2323                          # Mirai alternate telnet
+    - 4444                          # Metasploit default meterpreter reverse TCP
+    - 6667                          # IRC (common botnet C2 channel)
+    - 31337                         # Back Orifice
+

@@ -32,7 +32,7 @@ The MVP covers Phase 0 through the first part of Phase 1. The full roadmap resum
 | 4 | Models — Random Forest, Decision Tree, hyperparameter tuning, model persistence | **Done** (Isolation Forest anomaly detector & 4-model ROC benchmark) |
 | 5 | Live capture and flow building — Scapy packet capture, CICFlowMeter-style aggregation | **Done** (bidirectional flow builder, PCAP replay & live sniffer) |
 | 6 | Traffic analysis and bottlenecks — throughput, top talkers, protocol breakdown | Continues after MVP |
-| 7 | Attack detection engine — real-time scoring pipeline, threshold calibration | Continues after MVP |
+| 7 | Attack detection engine — real-time scoring pipeline, threshold calibration | **Done** (Hybrid engine: RF + Isolation Forest + sliding-window rules) |
 | 8 | Storage and alerting — SQLite/CSV event log, threshold-based alert system | Continues after MVP |
 | 9 | Dashboard — full Streamlit UI with live data, charts, alerts, and export | Continues after MVP |
 | 10 | Report generation — PDF/HTML report with ReportLab or WeasyPrint | Continues after MVP |

@@ -141,9 +141,14 @@ The web dashboard opens automatically in your browser at `http://localhost:8501`
 
 ---
 
-## Live Capture & PCAP Replay (Phase 5)
+## Live Capture, PCAP Replay & Hybrid Attack Detection (Phase 5 & 7)
 
-Phase 5 introduces a Scapy-powered packet dissection engine and bidirectional 5-tuple flow aggregator that measures the exact 20 live features defined in `models/live_feature_spec.json` and scores flows in real time using `models/rf_live_pipeline.joblib`.
+Phase 5 introduced a Scapy-powered packet dissection engine and bidirectional 5-tuple flow aggregator measuring the exact 20 live features defined in `models/live_feature_spec.json`.
+
+Phase 7 introduces the **Hybrid Attack Detection Engine** under `src/nta/detection/`, which unifies:
+1. **Supervised Random Forest (`rf_live_pipeline.joblib`)**: High-precision signature classification.
+2. **Unsupervised Isolation Forest (`iforest_live_pipeline.joblib`)**: Zero-day / statistical anomaly scoring.
+3. **Stateful Event-Time Sliding-Window Rules (`RuleDetectorEngine`)**: Multi-flow correlation catching horizontal port scans, TCP SYN floods, and abnormal reset bursts that stateless single-flow ML misses.
 
 ### 1. List Available Network Interfaces
 ```bash
@@ -155,14 +160,17 @@ python scripts/capture_and_score.py --list-interfaces
 # Synthesize a realistic multi-flow capture (normal HTTP/DNS/TLS + SYN flood + PortScan)
 python scripts/capture_and_score.py --generate-demo-pcap data/samples/demo_capture.pcap
 
-# Replay and score flows with the 20-feature Random Forest model
-python scripts/capture_and_score.py --pcap data/samples/demo_capture.pcap --output data/processed/demo_pcap_scored.csv
+# Replay and evaluate flows with the Phase 7 Hybrid Detection Engine (default)
+python scripts/capture_and_score.py --pcap data/samples/demo_capture.pcap --engine hybrid --output data/processed/demo_pcap_hybrid.csv
+
+# Compare against legacy RF-only scoring (demonstrating why single-flow ML needs hybrid rules)
+python scripts/capture_and_score.py --pcap data/samples/demo_capture.pcap --engine rf_only
 ```
 
-### 3. Live Network Sniffing
+### 3. Live Network Sniffing with Hybrid Detection
 ```bash
-# Capture and score live traffic for 15 seconds
-python scripts/capture_and_score.py --live --interface "Wi-Fi" --duration 15.0
+# Capture and score live traffic with the Hybrid Engine for 15 seconds
+python scripts/capture_and_score.py --live --interface "Wi-Fi" --duration 15.0 --engine hybrid
 ```
 
 > **Note on Live Sniffing Requirements:**

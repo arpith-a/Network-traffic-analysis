@@ -1,12 +1,13 @@
 """
 scripts/capture_and_score.py
 ----------------------------
-Real-time network traffic sniffer, offline PCAP replay engine, and live ML scoring CLI.
+Real-time network traffic sniffer, offline PCAP replay engine, and multi-tier hybrid scoring CLI.
 
 This command-line utility provides:
 1. Replaying offline .pcap / .pcapng files through the 5-tuple flow aggregator.
 2. Capturing live network packets from available network interfaces.
-3. Scoring aggregated flows with the 20-feature live Random Forest model.
+3. Scoring aggregated flows with the Phase 7 Hybrid Detection Engine (Random Forest +
+   Isolation Forest + Stateful Sliding-Window Rule Detectors) or legacy RF-only scoring.
 4. Synthesizing realistic multi-flow demo PCAPs (benign traffic, SYN flood, port scan)
    for demonstration and automated verification without requiring administrator rights.
 """
@@ -30,6 +31,7 @@ from scapy.utils import wrpcap
 from nta.capture.flow_builder import FlowBuilder
 from nta.capture.sniffer import PacketCaptureEngine, list_network_interfaces
 from nta.config import get_config, get_path
+from nta.detection.engine import DetectionVerdict, HybridDetectionEngine
 from nta.logger import get_logger
 from nta.models.pipeline import load_model_bundle
 
@@ -251,7 +253,7 @@ def score_flow_records(
 
 
 def print_flow_scoring_report(scored_df: pd.DataFrame, stats: Dict[str, Any]) -> None:
-    """Print a clean executive terminal report of capture statistics and security scores."""
+    """Print legacy executive terminal report of capture statistics and RF security scores."""
     total_flows = len(scored_df)
     if total_flows == 0:
         print("\n[!] No completed network flows detected in capture.")
@@ -266,7 +268,7 @@ def print_flow_scoring_report(scored_df: pd.DataFrame, stats: Dict[str, Any]) ->
     flows_per_sec = (total_flows / score_time) if score_time > 0 else 0.0
 
     print("\n" + "=" * 80)
-    print("  NTA INTRUSION DETECTION — LIVE/PCAP SCORING REPORT")
+    print("  NTA INTRUSION DETECTION — LIVE/PCAP SCORING REPORT (RF-ONLY)")
     print("=" * 80)
     print(f"Total Packets Processed : {stats.get('packets_captured', 0):,}")
     print(f"Total Valid IPv4 Flows  : {total_flows:,}")
@@ -319,9 +321,120 @@ def print_flow_scoring_report(scored_df: pd.DataFrame, stats: Dict[str, Any]) ->
     print("=" * 80)
 
 
+def print_hybrid_detection_report(
+    verdicts: List[DetectionVerdict],
+    summary: Dict[str, Any],
+    stats: Dict[str, Any],
+) -> None:
+    """
+    Print an executive terminal report of Phase 7 Hybrid Detection Engine results.
+
+    Displays:
+    - Overview metrics: packet counts, valid flow counts, total alerts vs. benign.
+    - Threat Severity breakdown (CRITICAL, HIGH, MEDIUM, LOW, BENIGN).
+    - Attack Verdict breakdown (PORT_SCAN, SYN_FLOOD_DOS, SUSPICIOUS_CONNECTION, etc.).
+    - Engine Triggers breakdown (RF, iForest, Stateful Rules).
+    - Ranked Top 15 Alert table with comprehensive diagnostic telemetry.
+    """
+    total_flows = summary["total_flows"]
+    if total_flows == 0:
+        print("\n[!] No completed network flows detected in capture.")
+        return
+
+    alerts = summary["total_alerts"]
+    benign = summary["benign_count"]
+    alert_pct = summary["alert_percentage"]
+    benign_pct = 100.0 - alert_pct
+    avg_lat = summary.get("avg_latency_ms", 0.0)
+
+    print("\n" + "=" * 80)
+    print("  NTA INTRUSION DETECTION — HYBRID ATTACK DETECTION REPORT")
+    print("=" * 80)
+    print(f"Total Packets Processed : {stats.get('packets_captured', 0):,}")
+    print(f"Total Valid IPv4 Flows  : {total_flows:,}")
+    print("Detection Engine Mode   : Hybrid (Random Forest + Isolation Forest + Stateful Rules)")
+    print(f"Total Threat Alerts     : {alerts:<6} ({alert_pct:.1f}%)")
+    print(f"Normal Flows (BENIGN)   : {benign:<6} ({benign_pct:.1f}%)")
+    print(f"Per-Flow Latency        : {avg_lat:.4f} ms/flow")
+    print("-" * 80)
+
+    # Severity Breakdown
+    print("[ Threat Severity Breakdown ]")
+    sev_counts = summary.get("severity_counts", {})
+    for tier in ["CRITICAL", "HIGH", "MEDIUM", "LOW", "BENIGN"]:
+        cnt = sev_counts.get(tier, 0)
+        pct = (cnt / total_flows) * 100.0 if total_flows > 0 else 0.0
+        print(f"  {tier:<9} : {cnt:<6} ({pct:5.1f}%)")
+    print("-" * 80)
+
+    # Verdict Breakdown
+    print("[ Attack Verdict Breakdown ]")
+    v_counts = summary.get("verdict_counts", {})
+    for v_name, cnt in sorted(v_counts.items(), key=lambda item: -item[1]):
+        pct = (cnt / total_flows) * 100.0 if total_flows > 0 else 0.0
+        print(f"  {v_name:<22} : {cnt:<6} ({pct:5.1f}%)")
+    print("-" * 80)
+
+    # Engine Triggers Breakdown
+    print("[ Detection Engine Triggers Breakdown ]")
+    s_counts = summary.get("source_trigger_counts", {})
+    rf_cnt = s_counts.get("RF", 0)
+    if_cnt = s_counts.get("IFOREST", 0)
+    rule_keys = [k for k in s_counts.keys() if k.startswith("RULE:")]
+    total_rule_hits = sum(s_counts[k] for k in rule_keys)
+
+    print(f"  Supervised Random Forest (RF)   : {rf_cnt:<6} flows flagged")
+    print(f"  Unsupervised Isolation Forest   : {if_cnt:<6} flows flagged")
+    print(f"  Stateful Sliding-Window Rules   : {total_rule_hits:<6} flow matches across rules:")
+    for r_key in sorted(rule_keys):
+        rule_subname = r_key.replace("RULE:", "")
+        print(f"    - {rule_subname:<20} : {s_counts[r_key]:<6} matches")
+    print("-" * 80)
+
+    # Top 15 Detection Alerts Table
+    alert_verdicts = [v for v in verdicts if v.is_alert]
+    sev_rank = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3, "BENIGN": 4}
+    alert_verdicts.sort(key=lambda v: (sev_rank.get(v.severity, 9), -v.confidence))
+    top_alerts = alert_verdicts[:15]
+
+    if not top_alerts:
+        print("\n[*] No threat alerts triggered across any detection engines.")
+    else:
+        print(f"\n[ Top {len(top_alerts)} Detection Alerts (Ranked by Severity & Confidence) ]")
+        print(
+            f"{'Flow ID':<36} | "
+            f"{'Verdict':<18} | "
+            f"{'Severity':<8} | "
+            f"{'Conf':>6} | "
+            f"{'RF Prob':>7} | "
+            f"{'iForest':>7} | "
+            f"{'Triggered Sources':<20} | "
+            f"{'Detected At':<19}"
+        )
+        print("-" * 135)
+        for v in top_alerts:
+            flow_trunc = v.flow_id[:36]
+            verdict_str = v.verdict[:18]
+            sev_str = v.severity[:8]
+            sources_str = ",".join(v.sources_triggered)[:20]
+            detected_str = v.detected_at[:19]
+
+            print(
+                f"{flow_trunc:<36} | "
+                f"{verdict_str:<18} | "
+                f"{sev_str:<8} | "
+                f"{v.confidence:>6.4f} | "
+                f"{v.rf_prob:>7.4f} | "
+                f"{v.iforest_score:>7.4f} | "
+                f"{sources_str:<20} | "
+                f"{detected_str:<19}"
+            )
+    print("=" * 80 + "\n")
+
+
 def parse_cli_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Packet Capture, PCAP Replay, and 20-Feature Live ML Scoring (Phase 5)."
+        description="Packet Capture, PCAP Replay, and Multi-Tier Hybrid Intrusion Detection (Phase 7)."
     )
     parser.add_argument(
         "--generate-demo-pcap",
@@ -358,16 +471,29 @@ def parse_cli_args() -> argparse.Namespace:
         help="List available network interfaces for live capture and exit.",
     )
     parser.add_argument(
+        "--engine",
+        type=str,
+        choices=["hybrid", "rf_only"],
+        default="hybrid",
+        help="Detection engine mode: 'hybrid' (RF + iForest + Rules) or 'rf_only' (default: hybrid).",
+    )
+    parser.add_argument(
         "--threshold",
         type=float,
         default=None,
-        help="Decision probability threshold override (default: optimal from model metadata).",
+        help="Decision probability threshold override for Random Forest (default: from metadata).",
+    )
+    parser.add_argument(
+        "--iforest-threshold",
+        type=float,
+        default=None,
+        help="Decision anomaly score threshold override for Isolation Forest.",
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=None,
-        help="Optional CSV file path to export scored flow records.",
+        help="Optional CSV file path to export scored flow records or detection verdicts.",
     )
     return parser.parse_args()
 
@@ -450,21 +576,44 @@ def main() -> None:
         print("[!] No action specified. Run with '--help' to view available options.", file=sys.stderr)
         sys.exit(1)
 
-    # Score flow records with 20-feature live model
+    # Score flow records
     if flow_records:
-        scored_df = score_flow_records(flow_records, threshold_override=args.threshold)
         stats = {
             "packets_captured": engine.packets_captured,
             "packets_parsed": engine.packets_parsed,
         }
-        print_flow_scoring_report(scored_df, stats)
 
-        # Export to CSV if requested
-        if args.output:
-            out_file = Path(args.output)
-            out_file.parent.mkdir(parents=True, exist_ok=True)
-            scored_df.to_csv(out_file, index=False)
-            print(f"[+] Exported {len(scored_df):,} scored flows to: {out_file}\n")
+        # ---------------------------------------------------------------------
+        # Evaluation Engine Selection: Hybrid vs RF-Only
+        # ---------------------------------------------------------------------
+        if args.engine == "hybrid":
+            hybrid_engine = HybridDetectionEngine(
+                rf_threshold=args.threshold,
+                iforest_threshold=args.iforest_threshold,
+            )
+            verdicts = hybrid_engine.evaluate_flows(flow_records)
+            summary = hybrid_engine.summarize_verdicts(verdicts)
+            print_hybrid_detection_report(verdicts, summary, stats)
+
+            # Export Detection Verdicts to CSV if requested
+            if args.output:
+                out_file = Path(args.output)
+                out_file.parent.mkdir(parents=True, exist_ok=True)
+                df_verdicts = pd.DataFrame([v.to_dict() for v in verdicts])
+                df_verdicts.to_csv(out_file, index=False)
+                print(f"[+] Exported {len(df_verdicts):,} detection verdicts to: {out_file}\n")
+
+        else:
+            # Legacy RF-Only scoring
+            scored_df = score_flow_records(flow_records, threshold_override=args.threshold)
+            print_flow_scoring_report(scored_df, stats)
+
+            # Export Scored DataFrame to CSV if requested
+            if args.output:
+                out_file = Path(args.output)
+                out_file.parent.mkdir(parents=True, exist_ok=True)
+                scored_df.to_csv(out_file, index=False)
+                print(f"[+] Exported {len(scored_df):,} scored flows to: {out_file}\n")
 
 
 if __name__ == "__main__":
