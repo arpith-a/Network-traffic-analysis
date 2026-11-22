@@ -169,4 +169,32 @@ bottlenecks:
   host_dominance_pct: 60.0                  # Single host bandwidth dominance threshold percentage
   host_dominance_min_bytes: 10000           # Minimum bytes transferred for host dominance evaluation
 
+# ---------------------------------------------------------------------------
+# storage – Phase 8 SQLite Telemetry Database settings
+# ---------------------------------------------------------------------------
+storage:
+  db_path: "data/processed/nta_telemetry.db"  # Path to SQLite database
+  max_query_limit: 1000                      # Default safety limit for dashboard / CLI queries
+
+# ---------------------------------------------------------------------------
+# alerting – Phase 8 Alert Manager, Cooldowns & Notifiers
+# ---------------------------------------------------------------------------
+alerting:
+  min_severity: "LOW"                         # Minimum severity to alert ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')
+  cooldown_seconds: 60.0                      # Deduplication suppression window per alert_key
+  console_enabled: true                       # Print real-time alerts to console/stdout
+  email_enabled: false                        # Optional SMTP email notification
+  telegram_enabled: false                     # Optional Telegram Bot API notification
+  smtp_host: ""                               # SMTP server host (e.g., 'smtp.gmail.com')
+  smtp_port: 587                              # SMTP port (587 for STARTTLS)
+  smtp_from: ""                               # Sender email address
+  smtp_to: ""                                 # Recipient email address
+  telegram_chat_id: ""                        # Target Telegram chat or channel ID
+  # NOTE: Sensitive credentials (SMTP password and Telegram bot token) must be
+  # supplied via environment variables:
+  #   - NTA_SMTP_PASSWORD
+  #   - NTA_TELEGRAM_BOT_TOKEN
+  # NEVER hardcode secrets into config.yaml or commit them to source control.
+
+
 

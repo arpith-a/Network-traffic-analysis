@@ -27,6 +27,12 @@ data/processed/*
 models/*.joblib
 models/*.pkl
 
+# SQLite databases and WAL journals
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
 # IDE folders
 .idea/
 .vscode/

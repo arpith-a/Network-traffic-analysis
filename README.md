@@ -160,11 +160,32 @@ python scripts/capture_and_score.py --list-interfaces
 # Synthesize a realistic multi-flow capture (normal HTTP/DNS/TLS + SYN flood + PortScan)
 python scripts/capture_and_score.py --generate-demo-pcap data/samples/demo_capture.pcap
 
-# Replay and evaluate flows with the Phase 7 Hybrid Detection Engine (default)
+# Replay and evaluate flows with the Phase 7 Hybrid Detection Engine and persist to SQLite (Phase 8)
 python scripts/capture_and_score.py --pcap data/samples/demo_capture.pcap --engine hybrid --output data/processed/demo_pcap_hybrid.csv
+
+# Inspect SQLite telemetry database summary and the 10 most recent deduplicated alerts
+python scripts/capture_and_score.py --show-db-summary
 
 # Compare against legacy RF-only scoring (demonstrating why single-flow ML needs hybrid rules)
 python scripts/capture_and_score.py --pcap data/samples/demo_capture.pcap --engine rf_only
+```
+
+---
+
+## Persistent Telemetry Storage & Alert Management (Phase 8)
+
+Phase 8 provides persistent relational telemetry storage in SQLite and an event-time deduplicating **AlertManager**:
+1. **Thread-Safe SQLite Storage (`src/nta/storage/database.py`)**: Tables `flows`, `alerts`, `stats` operating in WAL mode (`PRAGMA journal_mode=WAL`) for concurrent dashboard access without write locking.
+2. **Event-Time Alert Deduplication (`src/nta/storage/alert_manager.py`)**: Collapses high-frequency attack bursts (e.g. 21 SYN flood flows into 1 incident with `count=21`, 11 port-scan flows into 1 incident with `count=11`). Supports cooldown windows, occurrence counting, and severity escalation.
+3. **Pluggable Notifiers (`src/nta/storage/notifiers.py`)**: Standard library-only alerting via `ConsoleNotifier` (default), `EmailNotifier` (SMTP STARTTLS via `NTA_SMTP_PASSWORD`), and `TelegramNotifier` (HTTPS Bot API via `NTA_TELEGRAM_BOT_TOKEN`).
+
+### Useful Storage & Alerting Commands:
+```bash
+# Replay PCAP and save to custom database path with a custom cooldown window
+python scripts/capture_and_score.py --pcap data/samples/demo_capture.pcap --engine hybrid --cooldown 30.0 --db-path data/processed/custom_telemetry.db
+
+# Inspect SQLite database tables, row counts, severity distributions, and active sessions
+python scripts/capture_and_score.py --show-db-summary
 ```
 
 ### 3. Live Network Sniffing with Hybrid Detection

@@ -35,6 +35,7 @@ from nta.config import get_config, get_path
 from nta.detection.engine import DetectionVerdict, HybridDetectionEngine
 from nta.logger import get_logger
 from nta.models.pipeline import load_model_bundle
+from nta.storage import AlertManager, TelemetryDatabase
 
 logger = get_logger("nta.capture_cli")
 
@@ -481,6 +482,98 @@ def print_bottleneck_report(bottleneck_results: Dict[str, Any]) -> None:
     print("=" * 80 + "\n")
 
 
+def print_storage_summary(
+    db_summary: Dict[str, Any],
+    alert_summary: Dict[str, Any],
+    session_id: str,
+    inserted_flows: int,
+    inserted_stats: int,
+) -> None:
+    """Print executive terminal report of Phase 8 SQLite storage and alert deduplication."""
+    print("\n" + "=" * 80)
+    print("  NTA TELEMETRY STORAGE & ALERT DEDUPLICATION SUMMARY (PHASE 8)")
+    print("=" * 80)
+    print(f"Session Identifier        : {session_id}")
+    print(f"Database Path             : {db_summary.get('db_path')}")
+    print(f"Raw Flow Records Inserted : {inserted_flows:,}")
+    print(f"Raw Alert Verdicts In     : {alert_summary.get('raw_alerts_in', 0):,}")
+    print(f"New Alerts Emitted        : {alert_summary.get('alerts_emitted', 0):,}")
+    print(f"Suppressed Alerts (Cooldown): {alert_summary.get('alerts_suppressed', 0):,}")
+    print(f"Escalated Alerts          : {alert_summary.get('alerts_escalated', 0):,}")
+    print(f"Rolling Stats Rows Saved  : {inserted_stats:,}")
+    print(
+        f"Cumulative Database Totals: flows={db_summary.get('total_flows', 0):,}, "
+        f"alerts={db_summary.get('total_alerts', 0):,}, "
+        f"stats_windows={db_summary.get('total_stats_windows', 0):,}"
+    )
+    print("-" * 80)
+
+    emitted_records = alert_summary.get("emitted_records", [])
+    print(f"[ Deduplicated Security Incidents ({len(emitted_records)} active) ]")
+    if not emitted_records:
+        print("  [*] No security incidents emitted.")
+    else:
+        print(
+            f"{'Key':<32} | {'Severity':<8} | {'Verdict':<18} | {'Count':>5} | {'Max Conf':>8} | {'Last Seen':<19}"
+        )
+        print("-" * 105)
+        for rec in emitted_records:
+            k = rec.get("alert_key", "")[:32]
+            sev = str(rec.get("severity", ""))[:8]
+            verd = str(rec.get("verdict", ""))[:18]
+            cnt = int(rec.get("occurrence_count", 1))
+            conf = float(rec.get("confidence", 0.0))
+            last_seen = str(rec.get("last_seen", ""))[:19]
+            print(f"{k:<32} | {sev:<8} | {verd:<18} | {cnt:>5} | {conf:>8.4f} | {last_seen:<19}")
+    print("=" * 80 + "\n")
+
+
+def print_db_inspection(db: TelemetryDatabase) -> None:
+    """Print inspection report of SQLite telemetry database for --show-db-summary."""
+    summary = db.get_db_summary()
+    print("\n" + "=" * 80)
+    print("  NTA TELEMETRY DATABASE INSPECTION & SUMMARY")
+    print("=" * 80)
+    print(f"Database File            : {summary['db_path']}")
+    print(f"Total Flow Records       : {summary['total_flows']:,}")
+    print(f"Total Deduplicated Alerts: {summary['total_alerts']:,}")
+    print(f"Total Stats Windows      : {summary['total_stats_windows']:,}")
+    sess_list = summary.get("distinct_sessions", [])
+    sess_disp = ", ".join(sess_list[:5]) + (f" (+{len(sess_list)-5} more)" if len(sess_list) > 5 else "")
+    print(f"Active Sessions ({len(sess_list)}) : {sess_disp or 'None'}")
+    print("-" * 80)
+    print("[ Alerts by Severity ]")
+    for sev in ["CRITICAL", "HIGH", "MEDIUM", "LOW"]:
+        cnt = summary.get("alerts_by_severity", {}).get(sev, 0)
+        print(f"  {sev:<10} : {cnt:,}")
+    print("-" * 80)
+
+    alerts_df = db.query_alerts(limit=10)
+    print(f"[ Most Recent Alerts (up to 10 rows) ]")
+    if alerts_df.empty:
+        print("  [*] No alert records found in database.")
+    else:
+        print(
+            f"{'ID':<4} | {'Severity':<8} | {'Verdict':<18} | {'Source IP':<15} | "
+            f"{'Dest':<20} | {'Count':>5} | {'Conf':>6} | {'Status':<6} | {'Last Seen':<19}"
+        )
+        print("-" * 115)
+        for _, row in alerts_df.iterrows():
+            dst_str = f"{row.get('dst_ip') or ''}:{row.get('dst_port') or ''}"
+            print(
+                f"{int(row['id']):<4} | "
+                f"{str(row['severity'])[:8]:<8} | "
+                f"{str(row['verdict'])[:18]:<18} | "
+                f"{str(row['src_ip'])[:15]:<15} | "
+                f"{dst_str[:20]:<20} | "
+                f"{int(row.get('occurrence_count', 1)):>5} | "
+                f"{float(row.get('confidence', 0.0)):>6.2f} | "
+                f"{str(row.get('status', 'OPEN'))[:6]:<6} | "
+                f"{str(row.get('last_seen', ''))[:19]:<19}"
+            )
+    print("=" * 80 + "\n")
+
+
 def parse_cli_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Packet Capture, PCAP Replay, and Multi-Tier Hybrid Intrusion Detection (Phase 7)."
@@ -549,6 +642,37 @@ def parse_cli_args() -> argparse.Namespace:
         default=None,
         help="Optional CSV file path to export scored flow records or detection verdicts.",
     )
+    parser.add_argument(
+        "--db-path",
+        type=Path,
+        default=None,
+        metavar="PATH",
+        help="Custom SQLite telemetry database file path (default: data/processed/nta_telemetry.db).",
+    )
+    parser.add_argument(
+        "--no-db",
+        action="store_true",
+        help="Disable SQLite persistence for flows, alerts, and rolling stats.",
+    )
+    parser.add_argument(
+        "--session-id",
+        type=str,
+        default=None,
+        metavar="SESSION",
+        help="Custom session identifier for telemetry storage tagging.",
+    )
+    parser.add_argument(
+        "--cooldown",
+        type=float,
+        default=None,
+        metavar="SECONDS",
+        help="Alert deduplication cooldown window in seconds (default: 60.0).",
+    )
+    parser.add_argument(
+        "--show-db-summary",
+        action="store_true",
+        help="Inspect SQLite telemetry database, display table row counts and recent alerts, and exit.",
+    )
     return parser.parse_args()
 
 
@@ -579,6 +703,13 @@ def main() -> None:
         written_path = generate_demo_pcap(dest_path)
         print(f"[+] Successfully wrote demo PCAP: {written_path} ({written_path.stat().st_size:,} bytes)")
         print(f"[*] Replay and score this file using:\n    python scripts/capture_and_score.py --pcap \"{written_path}\"\n")
+        return
+
+    # Mode 3: Show DB Summary
+    if args.show_db_summary:
+        db = TelemetryDatabase(db_path=args.db_path)
+        print_db_inspection(db)
+        db.close()
         return
 
     # Initialize FlowBuilder and Capture Engine
@@ -672,9 +803,55 @@ def main() -> None:
         # ---------------------------------------------------------------------
         # Phase 6: Traffic & Bottleneck Analysis
         # ---------------------------------------------------------------------
+        bottleneck_results = None
         if not args.no_bottlenecks:
             bottleneck_results = detect_bottlenecks(flow_records)
             print_bottleneck_report(bottleneck_results)
+
+        # ---------------------------------------------------------------------
+        # Phase 8: SQLite Telemetry Storage & Deduplicating Alert Manager
+        # ---------------------------------------------------------------------
+        if args.engine == "hybrid" and not args.no_db:
+            now_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
+            if args.session_id:
+                session_id = args.session_id
+            elif args.pcap:
+                session_id = f"pcap_{Path(args.pcap).stem}_{now_str}"
+            else:
+                session_id = f"live_{now_str}"
+
+            db = TelemetryDatabase(db_path=args.db_path)
+            alert_mgr = AlertManager(
+                db=db,
+                cooldown_seconds=args.cooldown,
+                session_id=session_id,
+            )
+
+            # 1. Insert evaluated flows
+            inserted_flows = db.insert_flows(verdicts, raw_flows=flow_records, session_id=session_id)
+
+            # 2. Process & deduplicate alerts
+            alert_summary = alert_mgr.process_verdicts(verdicts)
+
+            # 3. Insert rolling stats
+            inserted_stats = 0
+            if bottleneck_results is not None and "rolling_windows" in bottleneck_results:
+                inserted_stats = db.insert_stats(
+                    bottleneck_results["rolling_windows"],
+                    findings=bottleneck_results.get("findings", []),
+                    session_id=session_id,
+                )
+
+            # Print Phase 8 Summary Report
+            db_summary = db.get_db_summary(session_id=session_id)
+            print_storage_summary(
+                db_summary=db_summary,
+                alert_summary=alert_summary,
+                session_id=session_id,
+                inserted_flows=inserted_flows,
+                inserted_stats=inserted_stats,
+            )
+            db.close()
 
 
 if __name__ == "__main__":
