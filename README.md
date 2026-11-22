@@ -116,7 +116,7 @@ network-traffic-analyzer/
 
 ---
 
-## Launching the Streamlit Dashboard (MVP M6)
+## Launching the Streamlit Dashboard (Phase 9)
 
 To start the interactive web dashboard:
 
@@ -130,14 +130,28 @@ To start the interactive web dashboard:
 
 The web dashboard opens automatically in your browser at `http://localhost:8501`.
 
-### Dashboard Capabilities:
-1. **Interactive Data Ingestion:** Upload any CIC-IDS2017 flow CSV or explore the built-in held-out sample (`data/samples/sample_unseen_flows.csv`) with zero configuration.
-2. **Dynamic Detection Controls:** Adjust probability decision thresholds (`0.05` to `0.95`, defaulting to validation-tuned `0.25`), time aggregation frequencies (`1min` to `1h`), and top-N table limits directly in the sidebar.
-3. **Live Execution KPIs:** Instant security verdicts (attack rate, benign rate, high-risk counts, inference throughput) and network volume metrics (total bytes, packets, unique source/dest IPs, time span).
-4. **Traffic & Bottleneck Analysis:** Active time-window flow volume charts, bandwidth utilization tracking (`avg_bytes_per_sec`) with peak intervals, transport protocol breakdowns, and targeted destination port tables.
-5. **Security Alerts & Flow Explorer:** Filter flows by verdict, risk tier, source IP substring, or destination port, and export full or filtered predictions via one-click CSV download buttons.
-6. **Ground-Truth Evaluation:** Confusion matrix heatmap, binary metrics (Accuracy, Precision, Recall, F1, ROC-AUC, FPR), and per-attack-type detection recall charts when labeled flow files are uploaded.
-7. **Model Architecture & Benchmark:** Review Random Forest hyperparameters, chronological split rules with 120s boundary purge, top 20 Gini feature importances, and held-out test benchmark metrics across 358,598 unseen flows.
+### 3 Workspace Operating Modes:
+1. **CSV Flow Analysis (MVP)**:
+   - Evaluates offline network flow CSVs against the 70-feature production Random Forest pipeline.
+   - Defaults to the built-in unseen held-out sample (`data/samples/sample_unseen_flows.csv`).
+   - Dynamic decision threshold slider (0.05 - 0.95, default `0.25`), time-series aggregation intervals (`1min`, `5min`, `15min`, `1h`), and top-N entity filters.
+2. **PCAP Replay & Hybrid IDS (Phase 5/7)**:
+   - Replays offline `.pcap` / `.pcapng` packet captures using Scapy and aggregates packets into bidirectional 5-tuple flows computing the exact 20 live features.
+   - Evaluates flows through the multi-tier **HybridDetectionEngine** (Supervised RF + Unsupervised Isolation Forest + Sliding-Window Rule Detectors).
+   - Defaults to `data/samples/demo_capture.pcap` (SYN flood + horizontal port scan) with zero administrative privileges required.
+   - Option to persist evaluated flows, deduplicated alerts, and rolling stats directly to SQLite.
+3. **Live Capture & SQLite Monitor (Phase 8)**:
+   - Sniffs raw network packets live from selected network adapters with configurable BPF filters and duration.
+   - Directly monitors the persistent Write-Ahead Logged (WAL) SQLite telemetry database (`data/processed/nta_telemetry.db`).
+   - Real-time session filtering, severity thresholds (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), and manual or auto-refresh capabilities.
+
+### 6 Dashboard Analytical Tabs:
+1. **📊 Overview**: High-level execution KPIs (Total Flows, Detected Attacks, Normal/Benign, High-Risk Counts, Data Volume) alongside session summaries and threat severity distribution pie charts.
+2. **🌐 Traffic Analysis**: Flow volume chronology, transport protocol distribution donut charts (`create_protocol_pie_figure`), Phase 6 packet size histograms (`create_packet_size_figure`), and Top Talkers (Source/Dest IPs and targeted destination ports).
+3. **⚡ Bottlenecks**: Rolling-window link utilization with 70% threshold markers (`create_utilization_threshold_figure`), inter-arrival jitter with 50 ms latency threshold markers (`create_jitter_threshold_figure`), TCP retransmission counts, and detected performance findings.
+4. **🚨 Security Feed**: Deduplicated security incidents table, attack verdict breakdown chart (`create_attack_distribution_figure`), alert timeline by severity (`create_alert_timeline_figure`), interactive flow explorer with IP/port substring search, and one-click filtered/full CSV exports.
+5. **🧠 Model Performance**: Master 4-model benchmark matrix (DT Baseline 70f, Full RF 70f, Live RF 20f, Live Isolation Forest 20f), embedded multi-model ROC curve figure, top 20 Gini feature importances, and ground-truth confusion matrix / per-attack recall charts on labeled data.
+6. **🗄️ Controls & Telemetry DB**: Operational diagnostic panel displaying SQLite database path, row counts (`flows`, `alerts`, `stats`, active sessions), recent deduplicated incident table, and Scapy network interface readiness status.
 
 ---
 
