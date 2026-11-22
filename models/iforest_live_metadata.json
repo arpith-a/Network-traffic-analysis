@@ -1,0 +1,315 @@
+{
+  "model_name": "iforest_200t_1024s",
+  "description": "Unsupervised Isolation Forest anomaly detector trained strictly on benign flows (Phase 4).",
+  "paradigm": "unsupervised_anomaly_detection",
+  "training_subset": "chrono_train_benign_only",
+  "benign_train_rows_fitted": 300000,
+  "feature_count": 20,
+  "feature_columns": [
+    "Average Packet Size",
+    "Bwd Packet Length Mean",
+    "Packet Length Variance",
+    "Bwd Packet Length Std",
+    "Packet Length Std",
+    "Total Length of Fwd Packets",
+    "Destination Port",
+    "Total Length of Bwd Packets",
+    "Fwd Packet Length Max",
+    "Flow IAT Max",
+    "Fwd Packet Length Mean",
+    "Flow IAT Mean",
+    "Flow IAT Std",
+    "Flow Bytes/s",
+    "Bwd Packet Length Min",
+    "Flow Duration",
+    "Flow IAT Min",
+    "Min Packet Length",
+    "Flow Packets/s",
+    "Fwd Packet Length Min"
+  ],
+  "fpr_calibrated_threshold": 0.4565,
+  "f1_optimal_threshold": 0.553,
+  "default_threshold": 0.4565,
+  "target_fpr": 0.05,
+  "training_timestamp": "2026-11-22T08:13:33.701141+00:00",
+  "candidates_evaluated": [
+    {
+      "name": "iforest_200t_256s",
+      "params": {
+        "n_estimators": 200,
+        "max_samples": 256,
+        "max_features": 1.0,
+        "random_state": 42
+      },
+      "fit_duration_seconds": 1.9122018814086914,
+      "val_roc_auc": 0.7670775821431162,
+      "val_pr_auc": 0.6976307824998987
+    },
+    {
+      "name": "iforest_200t_1024s",
+      "params": {
+        "n_estimators": 200,
+        "max_samples": 1024,
+        "max_features": 0.8,
+        "random_state": 42
+      },
+      "fit_duration_seconds": 1.9826478958129883,
+      "val_roc_auc": 0.7992674379835888,
+      "val_pr_auc": 0.7075551382808007
+    }
+  ],
+  "validation_metrics": {
+    "target_fpr": 0.05,
+    "fpr_calibrated_threshold": 0.4565,
+    "fpr_metrics": {
+      "accuracy": 0.8884615948294813,
+      "precision": 0.7366452587835285,
+      "recall": 0.6179467270912231,
+      "f1": 0.6720954079742177,
+      "roc_auc": 0.7992674379835888,
+      "pr_auc": 0.7075551382808007,
+      "confusion_matrix": {
+        "tn": 264114,
+        "fp": 13942,
+        "fn": 24111,
+        "tp": 38998
+      },
+      "false_positive_rate": 0.05014097879563829
+    },
+    "f1_optimal_threshold": 0.553,
+    "f1_optimal_metrics": {
+      "accuracy": 0.9179517242390046,
+      "precision": 0.9344550290733639,
+      "recall": 0.5984249473133785,
+      "f1": 0.7296085931764615,
+      "roc_auc": 0.7992674379835888,
+      "pr_auc": 0.7075551382808007,
+      "confusion_matrix": {
+        "tn": 275407,
+        "fp": 2649,
+        "fn": 25343,
+        "tp": 37766
+      },
+      "false_positive_rate": 0.009526857899128233
+    }
+  },
+  "test_metrics": {
+    "fpr_calibrated": {
+      "accuracy": 0.8530555106274993,
+      "precision": 0.6317078493658915,
+      "recall": 0.4098840410969681,
+      "f1": 0.4971754647123936,
+      "roc_auc": 0.6217814304385334,
+      "pr_auc": 0.5122989607832784,
+      "confusion_matrix": {
+        "tn": 279853,
+        "fp": 15188,
+        "fn": 37506,
+        "tp": 26051
+      },
+      "false_positive_rate": 0.05147759125002966,
+      "threshold": 0.4565
+    },
+    "f1_optimal": {
+      "accuracy": 0.8836245600923597,
+      "precision": 0.8990382857351812,
+      "recall": 0.3868338656638923,
+      "f1": 0.5409222916483323,
+      "roc_auc": 0.6217814304385334,
+      "pr_auc": 0.5122989607832784,
+      "confusion_matrix": {
+        "tn": 292280,
+        "fp": 2761,
+        "fn": 38971,
+        "tp": 24586
+      },
+      "false_positive_rate": 0.009358021427530411,
+      "threshold": 0.553
+    }
+  },
+  "per_attack_recall_test": {
+    "BENIGN": {
+      "Type": "Normal",
+      "Total Flows": 295041,
+      "Detected as Attack": 15188,
+      "Missed / Benign": 279853,
+      "Detection Rate (%)": 94.85,
+      "Metric Note": "False Alarm Rate: 5.15%"
+    },
+    "Bot": {
+      "Type": "Attack",
+      "Total Flows": 280,
+      "Detected as Attack": 0,
+      "Missed / Benign": 280,
+      "Detection Rate (%)": 0.0,
+      "Metric Note": "Recall: 0.00%"
+    },
+    "DDoS": {
+      "Type": "Attack",
+      "Total Flows": 19203,
+      "Detected as Attack": 10748,
+      "Missed / Benign": 8455,
+      "Detection Rate (%)": 55.97,
+      "Metric Note": "Recall: 55.97%"
+    },
+    "DoS GoldenEye": {
+      "Type": "Attack",
+      "Total Flows": 1543,
+      "Detected as Attack": 1385,
+      "Missed / Benign": 158,
+      "Detection Rate (%)": 89.76,
+      "Metric Note": "Recall: 89.76%"
+    },
+    "DoS Hulk": {
+      "Type": "Attack",
+      "Total Flows": 25928,
+      "Detected as Attack": 13564,
+      "Missed / Benign": 12364,
+      "Detection Rate (%)": 52.31,
+      "Metric Note": "Recall: 52.31%"
+    },
+    "DoS Slowhttptest": {
+      "Type": "Attack",
+      "Total Flows": 785,
+      "Detected as Attack": 83,
+      "Missed / Benign": 702,
+      "Detection Rate (%)": 10.57,
+      "Metric Note": "Recall: 10.57%"
+    },
+    "DoS slowloris": {
+      "Type": "Attack",
+      "Total Flows": 807,
+      "Detected as Attack": 196,
+      "Missed / Benign": 611,
+      "Detection Rate (%)": 24.29,
+      "Metric Note": "Recall: 24.29%"
+    },
+    "FTP-Patator": {
+      "Type": "Attack",
+      "Total Flows": 702,
+      "Detected as Attack": 0,
+      "Missed / Benign": 702,
+      "Detection Rate (%)": 0.0,
+      "Metric Note": "Recall: 0.00%"
+    },
+    "Heartbleed": {
+      "Type": "Attack",
+      "Total Flows": 2,
+      "Detected as Attack": 2,
+      "Missed / Benign": 0,
+      "Detection Rate (%)": 100.0,
+      "Metric Note": "Recall: 100.00%"
+    },
+    "Infiltration": {
+      "Type": "Attack",
+      "Total Flows": 6,
+      "Detected as Attack": 4,
+      "Missed / Benign": 2,
+      "Detection Rate (%)": 66.67,
+      "Metric Note": "Recall: 66.67%"
+    },
+    "PortScan": {
+      "Type": "Attack",
+      "Total Flows": 13623,
+      "Detected as Attack": 55,
+      "Missed / Benign": 13568,
+      "Detection Rate (%)": 0.4,
+      "Metric Note": "Recall: 0.40%"
+    },
+    "SSH-Patator": {
+      "Type": "Attack",
+      "Total Flows": 355,
+      "Detected as Attack": 2,
+      "Missed / Benign": 353,
+      "Detection Rate (%)": 0.56,
+      "Metric Note": "Recall: 0.56%"
+    },
+    "Web Attack - Brute Force": {
+      "Type": "Attack",
+      "Total Flows": 221,
+      "Detected as Attack": 10,
+      "Missed / Benign": 211,
+      "Detection Rate (%)": 4.52,
+      "Metric Note": "Recall: 4.52%"
+    },
+    "Web Attack - Sql Injection": {
+      "Type": "Attack",
+      "Total Flows": 4,
+      "Detected as Attack": 0,
+      "Missed / Benign": 4,
+      "Detection Rate (%)": 0.0,
+      "Metric Note": "Recall: 0.00%"
+    },
+    "Web Attack - XSS": {
+      "Type": "Attack",
+      "Total Flows": 98,
+      "Detected as Attack": 2,
+      "Missed / Benign": 96,
+      "Detection Rate (%)": 2.04,
+      "Metric Note": "Recall: 2.04%"
+    }
+  },
+  "inference_latency": {
+    "sample_size": 50000,
+    "n_runs": 5,
+    "total_time_seconds": 0.6412370800011559,
+    "us_per_flow": 12.82,
+    "flows_per_second": 77974.3
+  },
+  "master_comparison": [
+    {
+      "name": "Decision Tree Baseline",
+      "features": "70 f",
+      "paradigm": "Supervised",
+      "accuracy": 0.9957473270905025,
+      "precision": 0.9932883771232267,
+      "recall": 0.982645499315575,
+      "f1": 0.9879382756084251,
+      "roc_auc": 0.987851628295566,
+      "fpr": 0.001430309685772486,
+      "throughput": "320,000 fl/s"
+    },
+    {
+      "name": "Full Random Forest (MVP M3)",
+      "features": "70 f",
+      "paradigm": "Supervised",
+      "accuracy": 0.9973619484771248,
+      "precision": 0.9954107388710418,
+      "recall": 0.9896785562565886,
+      "f1": 0.9925363713825859,
+      "roc_auc": 0.9973872385167429,
+      "fpr": 0.0009829142390379642,
+      "throughput": "279,780 fl/s"
+    },
+    {
+      "name": "Live Random Forest (Phase 3)",
+      "features": "20 f",
+      "paradigm": "Supervised",
+      "accuracy": 0.9904935331485396,
+      "precision": 0.9941180336487907,
+      "recall": 0.9519958462482496,
+      "f1": 0.9726010882407311,
+      "roc_auc": 0.9957152457767706,
+      "fpr": 0.001213390681295142,
+      "throughput": "330,870 fl/s"
+    },
+    {
+      "name": "Live Isolation Forest (Phase 4)",
+      "features": "20 f",
+      "paradigm": "Unsupervised",
+      "accuracy": 0.8530555106274993,
+      "precision": 0.6317078493658915,
+      "recall": 0.4098840410969681,
+      "f1": 0.4971754647123936,
+      "roc_auc": 0.6217814304385334,
+      "fpr": 0.05147759125002966,
+      "throughput": "77,974 fl/s"
+    }
+  ],
+  "library_versions": {
+    "scikit-learn": "1.9.1",
+    "pandas": "3.1.1",
+    "numpy": "2.4.6",
+    "joblib": "1.6.0"
+  }
+}

@@ -111,3 +111,24 @@ capture:
   bpf_filter: "ip"                  # Default Berkeley Packet Filter (IPv4 traffic)
   default_interface: null           # Sniffing network interface (null = Scapy default)
   finalize_on_tcp_fin_rst: true     # Immediate flow retirement on TCP teardown flags
+
+# ---------------------------------------------------------------------------
+# anomaly_detection – Phase 4 unsupervised Isolation Forest settings
+# ---------------------------------------------------------------------------
+anomaly_detection:
+  model_filename: "iforest_live_pipeline.joblib"
+  metadata_filename: "iforest_live_metadata.json"
+  max_train_benign_samples: 300000  # Subsample cap for memory-safe benign fitting
+  n_jobs: 4                         # CPU threads for parallel tree construction
+  target_val_fpr: 0.05              # Calibrated false alarm rate target on validation
+  candidates:
+    - name: "iforest_200t_256s"
+      n_estimators: 200
+      max_samples: 256
+      max_features: 1.0
+      random_state: 42
+    - name: "iforest_200t_1024s"
+      n_estimators: 200
+      max_samples: 1024
+      max_features: 0.8
+      random_state: 42
