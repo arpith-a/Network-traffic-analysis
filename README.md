@@ -1,19 +1,121 @@
 # Intelligent Network Traffic Analysis and Intrusion Detection System
 
-A beginner-friendly, fully open-source project that trains a **Random Forest** classifier
-on the [CIC-IDS2017](https://www.unb.ca/cic/datasets/ids-2017.html) dataset and surfaces
-the results through an interactive **Streamlit** dashboard.
+A production-grade, reproducible network security and performance telemetry platform that combines
+supervised machine learning, unsupervised anomaly detection, stateful multi-flow heuristic correlation,
+real-time packet capture, bottleneck diagnostics, persistent SQLite storage, and an interactive
+**Streamlit** dashboard.
+
+Trained and evaluated on the 2.5-million-flow [CIC-IDS2017](https://www.unb.ca/cic/datasets/ids-2017.html) benchmark,
+the system operates across three seamless workflows:
+1. **Offline CSV Flow Analysis**: High-throughput batch inference against the 70-feature production Random Forest pipeline (>279,000 flows/sec).
+2. **PCAP Replay & Live Sniffing**: Cross-platform Scapy packet dissection and bidirectional 5-tuple flow aggregation measuring 20 live features in real time.
+3. **Multi-Tier Hybrid Intrusion Detection**: Fuses supervised Random Forest classification, unsupervised Isolation Forest anomaly scoring, and sliding-window heuristic rules to detect high-rate floods, stealthy reconnaissance, and zero-day threats with high recall and zero administrative privileges required.
+
+All components are built with free, open-source Python tooling. No paid APIs or cloud services are required.
 
 ---
 
-## What the MVP Does
+## Key System Capabilities
 
-1. You upload a CSV of network flows (CIC-IDS2017 format) through the web UI.
-2. The system cleans the data and passes each flow through a pre-trained Random Forest model.
-3. A Streamlit dashboard shows traffic statistics and detected attacks — computed entirely
-   from the uploaded data and real model output. **Nothing is hardcoded.**
+- **Hybrid Detection Engine**: Combines 20-feature Random Forest (99.05% accuracy, 99.41% precision), 20-feature Isolation Forest (unsupervised outlier detection), and stateful event-time rules (Port Scan, SYN Flood DoS, Suspicious C2 Probes).
+- **Network Bottleneck Detection Engine**: Identifies sustained link saturation (>70% utilization), TCP retransmission bursts (>5%), latency jitter (>50 ms), and bandwidth-dominant top talkers in rolling temporal windows.
+- **Persistent SQLite Telemetry Storage (WAL Mode)**: Thread-safe, concurrent database storage (`flows`, `alerts`, `stats`) with event-time alert deduplication (92.2% reduction in alert fatigue) and pluggable notifiers (Console, Email, Telegram).
+- **Interactive Streamlit Dashboard**: 6 analytic tabs (Overview, Traffic Analysis, Bottlenecks, Security Feed, Model Performance, Controls & Telemetry DB) with live filtering, threshold sliders, and PCAP replay controls.
+- **Automated Multi-Format Reporting**: Zero-new-dependency reporting engine producing self-contained HTML5 reports with embedded Base64 Matplotlib charts, 5-page landscape PDF reports via `PdfPages`, and CSV incident audits.
+- **Deterministic Lab Attack Simulator**: Generates reproducible synthetic `.pcap` scenarios (Normal, Port Scan, SYN Flood, Bandwidth Hog, Suspicious Probes) across private RFC 1918 subnets with zero live network hazards.
+- **Publication-Grade Academic Report & Architecture**: Complete 11-chapter engineering report (`docs/FINAL_PROJECT_REPORT.md`) and dedicated architecture specifications (`docs/ARCHITECTURE.md`).
 
-All tools used are free and open-source. No paid APIs or cloud services are required.
+---
+
+## Documentation Index
+
+The complete engineering, theoretical, and architectural documentation for this project is organized in the `docs/` directory:
+
+| Document | Phase | Description |
+|:---|:---:|:---|
+| **[FINAL_PROJECT_REPORT.md](docs/FINAL_PROJECT_REPORT.md)** | **13** | **Publication-grade 11-chapter academic project report** synthesizing all methodology, mathematical formulations, benchmarks, ablations, and lab evaluations |
+| **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** | **13** | **Complete system architecture**, Level 0/1 Data-Flow Diagrams, component interactions, and SQLite ER schemas |
+| **[PERFORMANCE_EVALUATION.md](docs/PERFORMANCE_EVALUATION.md)** | **12** | End-to-end latency profiling, psutil resource consumption, and the Monday-Thursday $\to$ Friday zero-day generalization experiment |
+| **[ATTACK_SIMULATION.md](docs/ATTACK_SIMULATION.md)** | **11** | Synthetic attack packet generator specifications, scenario parameters, and verification matrices |
+| **[STORAGE_AND_ALERTING.md](docs/STORAGE_AND_ALERTING.md)** | **8** | SQLite WAL schema, deduplicating AlertManager state machine, and notification integrations |
+| **[DETECTION_ENGINE.md](docs/DETECTION_ENGINE.md)** | **7** | Hybrid detection architecture fusing Random Forest, Isolation Forest, and sliding-window rule detectors |
+| **[BOTTLENECK_ANALYSIS.md](docs/BOTTLENECK_ANALYSIS.md)** | **6** | Network bottleneck detection engine, rolling window statistics, and packet size distribution formulas |
+| **[ANOMALY_MODEL_REPORT.md](docs/ANOMALY_MODEL_REPORT.md)** | **4** | Unsupervised Isolation Forest training on benign flows, threshold calibration, and 4-model ROC benchmark |
+| **[LIVE_FEATURES.md](docs/LIVE_FEATURES.md)** | **3 & 5** | 20-feature bidirectional live contract, mathematical formulas, and Scapy packet aggregation logic |
+| **[MODEL_REPORT.md](docs/MODEL_REPORT.md)** | **3 & MVP** | 70-feature Random Forest & Decision Tree baseline training, hyperparameter tuning, and ablation studies |
+| **[DATASET_NOTES.md](docs/DATASET_NOTES.md)** | **1** | CIC-IDS2017 dataset audit, label distributions, Infinity/NaN handling, and chronological splitting rules |
+| **[MVP_SUMMARY.md](docs/MVP_SUMMARY.md)** | **0–2** | Initial MVP implementation retrospective, baseline metrics, and design verification |
+| **[ROADMAP.md](docs/ROADMAP.md)** | **All** | Milestones M0–M7 and full 14-phase evolutionary roadmap tracking project completion |
+
+---
+
+## System Architecture
+
+The following block diagram illustrates the core data ingestion, flow aggregation, multi-tier analysis, and presentation pipeline:
+
+```
++---------------------------------------------------------------------------------------------------+
+|                                       INGESTION LAYER                                             |
+|   +--------------------------+    +-----------------------------+    +------------------------+   |
+|   |   Live Network Capture   |    |    Offline PCAP Replay      |    |  CIC-IDS2017 Flow CSV  |   |
+|   |  (Scapy / Npcap / Raw)   |    |    (Zero-Privilege Replay)  |    |  (High-Throughput)     |   |
+|   +------------+-------------+    +--------------+--------------+    +-----------+------------+   |
++----------------|---------------------------------|-------------------------------|----------------+
+                 |                                 |                               |
+                 +----------------+----------------+                               |
+                                  v                                                |
++------------------------------------------------------------------+               |
+|                     FLOW AGGREGATION LAYER                       |               |
+|   +----------------------------------------------------------+   |               |
+|   |       Bidirectional 5-Tuple Flow Aggregator              |   |               |
+|   |       (Forward / Backward Packet Accounting, Jitter,     |   |               |
+|   |        TCP Retransmissions, Exact 20 Live Features)      |   |               |
+|   +-----------------------------+----------------------------+   |               |
++---------------------------------|--------------------------------+               |
+                                  v                                                v
++---------------------------------------------------------------------------------------------------+
+|                                     DETECTION & ANALYSIS LAYER                                    |
+|   +------------------------+  +--------------------------+  +---------------------------------+   |
+|   |  Supervised RF Model   |  | Unsupervised iForest     |  | Stateful Sliding-Window Rules   |   |
+|   |  (20f / 70f Pipelines) |  | (Benign-Calibrated Score)|  | (PortScan, SYN Flood, Backdoor) |   |
+|   +-----------+------------+  +------------+-------------+  +----------------+----------------+   |
+|               |                            |                                 |                    |
+|               +----------------------------+---------------------------------+                    |
+|                                            v                                                      |
+|   +-------------------------------------------------------------------------------------------+   |
+|   |   Hybrid Detection Engine: Fuses Verdicts, Severity Levels, Confidence & Trigger Sources  |   |
+|   +----------------------------------------+--------------------------------------------------+   |
+|                                            |                                                      |
+|   +----------------------------------------v--------------------------------------------------+   |
+|   |   Bottleneck Engine: Link Utilization, TCP Retransmissions, Jitter & Bandwidth Dominance  |   |
+|   +----------------------------------------+--------------------------------------------------+   |
++--------------------------------------------|------------------------------------------------------+
+                                             v
++---------------------------------------------------------------------------------------------------+
+|                                     STORAGE & ALERTING LAYER                                      |
+|   +-------------------------------------------------------------------------------------------+   |
+|   |   Deduplicating AlertManager (Event-time burst collapse, 92.2% alert fatigue reduction)   |   |
+|   +----------------------------------------+--------------------------------------------------+   |
+|                                            v                                                      |
+|   +-------------------------------------------------------------------------------------------+   |
+|   |   Thread-Safe SQLite Database in WAL Mode (Tables: flows, alerts, stats)                  |   |
+|   +-------------------------------------------------------------------------------------------+   |
++--------------------------------------------+------------------------------------------------------+
+                                             v
++---------------------------------------------------------------------------------------------------+
+|                                      PRESENTATION LAYER                                           |
+|   +------------------------------------+          +-------------------------------------------+   |
+|   |  Streamlit Interactive Dashboard   |          |  Automated Multi-Format Report Generator  |   |
+|   |  (6 Tabs: Overview, Traffic,       |          |  - Self-Contained HTML5 Reports           |   |
+|   |   Bottlenecks, Security Feed,      |          |  - 5-Page Landscape PDF via PdfPages      |   |
+|   |   Model Performance, DB Controls)  |          |  - Security Incidents CSV Export          |   |
+|   +------------------------------------+          +-------------------------------------------+   |
++---------------------------------------------------------------------------------------------------+
+```
+
+For complete Level 0 and Level 1 Data-Flow Diagrams, module dependency graphs, and SQLite database schema diagrams, see **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+---
 
 ---
 
@@ -89,29 +191,50 @@ python scripts/check_env.py
 ```
 network-traffic-analyzer/
 ├── config/
-│   └── config.yaml          # All project settings in one place
+│   └── config.yaml                  # System thresholds, model hyperparameters, file paths
 ├── data/
-│   ├── raw/                 # CIC-IDS2017 CSV files (not committed to git)
-│   ├── processed/           # Cleaned and split datasets
-│   └── samples/             # Small samples for quick tests
+│   ├── raw/                         # Raw CIC-IDS2017 CSV files (git-ignored)
+│   ├── processed/                   # Cleaned datasets, SQLite databases, generated reports
+│   └── samples/                     # Curated offline samples (demo_capture.pcap, lab_simulation.pcap)
 ├── docs/
-│   ├── ROADMAP.md           # MVP milestones + full 14-phase roadmap
-│   └── DATASET_NOTES.md     # Dataset facts, known issues, leakage rules
-├── logs/                    # Rotating application log files
-├── models/                  # Trained model binaries (.joblib)
+│   ├── figures/                     # 300 DPI publication figures (ROC, Latency, Zero-Day)
+│   ├── FINAL_PROJECT_REPORT.md      # 11-Chapter comprehensive academic project report
+│   ├── ARCHITECTURE.md              # System block diagrams, DFDs, SQLite schema
+│   ├── PERFORMANCE_EVALUATION.md    # Latency, throughput, and zero-day benchmarks
+│   ├── ATTACK_SIMULATION.md         # Synthetic attack generation and lab verification
+│   ├── STORAGE_AND_ALERTING.md      # SQLite WAL storage and AlertManager design
+│   ├── DETECTION_ENGINE.md          # Multi-tier hybrid intrusion detection specifications
+│   ├── BOTTLENECK_ANALYSIS.md       # Link utilization, jitter, and retransmission analysis
+│   ├── ANOMALY_MODEL_REPORT.md      # Isolation Forest training and 4-model ROC benchmark
+│   ├── LIVE_FEATURES.md             # 20-feature bidirectional live contract
+│   ├── MODEL_REPORT.md              # 70-feature RF and DT baseline evaluation
+│   ├── DATASET_NOTES.md             # Dataset audit, cleaning rules, and chronological split
+│   ├── MVP_SUMMARY.md               # MVP implementation retrospective
+│   └── ROADMAP.md                   # Full 14-phase roadmap tracking
+├── logs/                            # Rotating application log files
+├── models/                          # Serialized pipelines (rf_pipeline, rf_live, iforest_live)
 ├── scripts/
-│   └── check_env.py         # Environment sanity-checker
+│   ├── capture_and_score.py         # Live capture, PCAP replay, and hybrid scoring CLI
+│   ├── check_env.py                 # Environment verification utility
+│   ├── evaluate_models.py           # Multi-model evaluation and ROC curve generator
+│   ├── evaluate_performance.py      # Latency profiler and Friday zero-day experiment
+│   ├── generate_report.py           # Standalone HTML, PDF, and CSV report generator
+│   └── simulate_attacks.py          # Deterministic lab packet synthesizer
 ├── src/
-│   └── nta/                 # The installable Python package
-│       ├── __init__.py
-│       ├── config.py        # Config loader and path helper
-│       └── logger.py        # Centralised logging setup
-├── tests/
-│   └── test_smoke.py        # Smoke tests (run with: pytest -v)
-├── .gitignore
-├── pyproject.toml           # Package metadata and build config
-├── requirements.txt         # Runtime dependencies
-└── requirements-dev.txt     # Runtime + dev/test dependencies
+│   └── nta/                         # Core Python package
+│       ├── analysis/                # Bottleneck detection, traffic stats, performance profiler
+│       ├── capture/                 # Scapy packet parser, flow aggregator, attack simulator
+│       ├── dashboard/               # Multi-tab Streamlit dashboard application
+│       ├── detection/               # HybridDetectionEngine, sliding-window rule detectors
+│       ├── models/                  # Scikit-learn pipelines, preprocessing, persistence
+│       ├── reports/                 # Multi-format report builder (HTML5, PDF, CSV)
+│       ├── storage/                 # SQLite WAL database, AlertManager, notifiers
+│       ├── config.py                # Centralized YAML configuration loader
+│       └── logger.py                # Rotating structured logger
+├── tests/                           # 124 passing unit, integration, and E2E tests
+├── pyproject.toml                   # Modern PEP 621 package build definition
+├── requirements.txt                 # Runtime dependencies
+└── requirements-dev.txt             # Development and testing dependencies
 ```
 
 ---

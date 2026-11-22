@@ -38,7 +38,7 @@ The MVP covers Phase 0 through the first part of Phase 1. The full roadmap resum
 | 10 | Report generation — PDF/HTML report with ReportLab or WeasyPrint | **Done** (Self-contained HTML5, 5-page landscape PDF via PdfPages, alerts CSV & dashboard integration) |
 | 11 | Attack simulation and testing — replay attack traffic with public PCAP samples | **Done** (Deterministic Scapy simulator, 5 lab scenarios, CLI & automated verification matrix) |
 | 12 | Performance evaluation — latency profiling, throughput benchmarks, ROC/PR curves | **Done** (psutil resource profiling, Mon-Thu -> Friday unseen generalization benchmark & 3 publication figures) |
-| 13 | Documentation — API docs with Sphinx/MkDocs, user guide, architecture diagrams | Continues after MVP |
+| 13 | Documentation — API docs with Sphinx/MkDocs, user guide, architecture diagrams | **Done** (11-chapter academic report docs/FINAL_PROJECT_REPORT.md, docs/ARCHITECTURE.md, and polished README) |
 | 14 | Final polish and demo — end-to-end demo script, packaging, presentation | Continues after MVP |
 
 > The MVP is **milestone 1** in the team's delivery plan. The full 14-phase roadmap resumes after M7 is verified and signed off.
