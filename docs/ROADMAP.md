@@ -25,9 +25,9 @@ The MVP covers Phase 0 through the first part of Phase 1. The full roadmap resum
 
 | Phase | Title | Status |
 |-------|-------|--------|
-| 0 | Setup — virtual environment, project scaffold, config, logging | Continues after MVP |
-| 1 | Dataset — download, inspect, understand CIC-IDS2017 | Continues after MVP |
-| 2 | Preprocessing — cleaning, normalisation, encoding, leakage-safe splitting | Continues after MVP |
+| 0 | Setup — virtual environment, project scaffold, config, logging | **Done** (M0) |
+| 1 | Dataset — download, inspect, understand CIC-IDS2017 | **Done** (M1 & docs/DATASET_NOTES.md) |
+| 2 | Preprocessing — cleaning, normalisation, encoding, leakage-safe splitting | **Done** (M2 & leakage-safe chronological pipeline) |
 | 3 | Feature extraction — selecting and engineering informative flow features | **Done** (20-feature live contract & benchmark) |
 | 4 | Models — Random Forest, Decision Tree, hyperparameter tuning, model persistence | **Done** (Isolation Forest anomaly detector & 4-model ROC benchmark) |
 | 5 | Live capture and flow building — Scapy packet capture, CICFlowMeter-style aggregation | **Done** (bidirectional flow builder, PCAP replay & live sniffer) |
@@ -39,6 +39,6 @@ The MVP covers Phase 0 through the first part of Phase 1. The full roadmap resum
 | 11 | Attack simulation and testing — replay attack traffic with public PCAP samples | **Done** (Deterministic Scapy simulator, 5 lab scenarios, CLI & automated verification matrix) |
 | 12 | Performance evaluation — latency profiling, throughput benchmarks, ROC/PR curves | **Done** (psutil resource profiling, Mon-Thu -> Friday unseen generalization benchmark & 3 publication figures) |
 | 13 | Documentation — API docs with Sphinx/MkDocs, user guide, architecture diagrams | **Done** (11-chapter academic report docs/FINAL_PROJECT_REPORT.md, docs/ARCHITECTURE.md, and polished README) |
-| 14 | Final polish and demo — end-to-end demo script, packaging, presentation | Continues after MVP |
+| 14 | Final polish and demo — end-to-end demo script, packaging, presentation | **Done** (One-command demo runner scripts/run_demo.py, docs/VIVA_AND_DEMO_GUIDE.md, zero-warning release) |
 
 > The MVP is **milestone 1** in the team's delivery plan. The full 14-phase roadmap resumes after M7 is verified and signed off.

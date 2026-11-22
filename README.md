@@ -33,6 +33,7 @@ The complete engineering, theoretical, and architectural documentation for this 
 
 | Document | Phase | Description |
 |:---|:---:|:---|
+| **[VIVA_AND_DEMO_GUIDE.md](docs/VIVA_AND_DEMO_GUIDE.md)** | **14** | **Viva defense playbook & live demo guide** featuring 12 examiner questions, 5-minute script, and quick-reference cards |
 | **[FINAL_PROJECT_REPORT.md](docs/FINAL_PROJECT_REPORT.md)** | **13** | **Publication-grade 11-chapter academic project report** synthesizing all methodology, mathematical formulations, benchmarks, ablations, and lab evaluations |
 | **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** | **13** | **Complete system architecture**, Level 0/1 Data-Flow Diagrams, component interactions, and SQLite ER schemas |
 | **[PERFORMANCE_EVALUATION.md](docs/PERFORMANCE_EVALUATION.md)** | **12** | End-to-end latency profiling, psutil resource consumption, and the Monday-Thursday $\to$ Friday zero-day generalization experiment |
@@ -198,6 +199,7 @@ network-traffic-analyzer/
 │   └── samples/                     # Curated offline samples (demo_capture.pcap, lab_simulation.pcap)
 ├── docs/
 │   ├── figures/                     # 300 DPI publication figures (ROC, Latency, Zero-Day)
+│   ├── VIVA_AND_DEMO_GUIDE.md       # Presentation script, 12 examiner Q&As, cheat sheet
 │   ├── FINAL_PROJECT_REPORT.md      # 11-Chapter comprehensive academic project report
 │   ├── ARCHITECTURE.md              # System block diagrams, DFDs, SQLite schema
 │   ├── PERFORMANCE_EVALUATION.md    # Latency, throughput, and zero-day benchmarks
@@ -219,6 +221,7 @@ network-traffic-analyzer/
 │   ├── evaluate_models.py           # Multi-model evaluation and ROC curve generator
 │   ├── evaluate_performance.py      # Latency profiler and Friday zero-day experiment
 │   ├── generate_report.py           # Standalone HTML, PDF, and CSV report generator
+│   ├── run_demo.py                  # One-command live demo orchestrator
 │   └── simulate_attacks.py          # Deterministic lab packet synthesizer
 ├── src/
 │   └── nta/                         # Core Python package
@@ -231,11 +234,32 @@ network-traffic-analyzer/
 │       ├── storage/                 # SQLite WAL database, AlertManager, notifiers
 │       ├── config.py                # Centralized YAML configuration loader
 │       └── logger.py                # Rotating structured logger
-├── tests/                           # 124 passing unit, integration, and E2E tests
+├── tests/                           # Passing unit, integration, and E2E tests (including test_demo.py)
 ├── pyproject.toml                   # Modern PEP 621 package build definition
 ├── requirements.txt                 # Runtime dependencies
 └── requirements-dev.txt             # Development and testing dependencies
 ```
+
+---
+
+## One-Command Live Demo & Viva Defense Guide (Phase 14)
+
+For live presentations, examiner viva defenses, or rapid evaluation without internet or Npcap:
+
+```bash
+# 1. Run the one-command demo orchestrator (replays lab_simulation.pcap, updates SQLite, generates reports, and opens dashboard):
+python scripts/run_demo.py
+
+# 2. Run in headless / CI mode (prepares SQLite telemetry & generates reports without launching a browser):
+python scripts/run_demo.py --no-browser
+```
+
+### Viva & Examination Defense Playbook
+See **[docs/VIVA_AND_DEMO_GUIDE.md](docs/VIVA_AND_DEMO_GUIDE.md)** for:
+- **5-Minute Live Presentation Script**: Step-by-step click guide across all 6 Streamlit tabs.
+- **12 High-Probability Examiner Viva Questions & Sharp Answers**: Rigorous answers backed by verified empirical metrics (Random Forest vs Deep Learning, Isolation Forest zero-day recall, 5-tuple flow building, data leakage prevention, port memorization ablation, bottleneck indicators, and alert fatigue reduction).
+- **Quick-Reference Numbers Card**: 1-page summary of key project metrics to memorize before the viva.
+- **Backup Recording Checklist**: Instructions for recording a 3-minute screen-capture backup video using Windows Game Bar (`Win + Alt + R`) or OBS.
 
 ---
 

@@ -633,9 +633,14 @@ def run_unseen_friday_experiment(
         len(X_train_benign),
         iforest_n_estimators,
     )
+    effective_iforest_max_samples = (
+        min(iforest_max_samples, len(X_train_benign))
+        if isinstance(iforest_max_samples, int) and len(X_train_benign) > 0
+        else iforest_max_samples
+    )
     if_pipe = build_iforest_pipeline(
         n_estimators=iforest_n_estimators,
-        max_samples=iforest_max_samples,
+        max_samples=effective_iforest_max_samples,
         max_features=0.8,
         random_state=random_state,
         n_jobs=n_jobs,
