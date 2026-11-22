@@ -87,6 +87,92 @@ def _is_legacy_test_runner() -> bool:
     return False
 
 
+def _render_report_export_controls(
+    mode: str,
+    predictions_df: Optional[pd.DataFrame],
+    analysis: Optional[Dict[str, Any]],
+    bottleneck_result: Optional[Dict[str, Any]],
+    source_name: str,
+    session_id: Optional[str] = None,
+    alerts_df: Optional[pd.DataFrame] = None,
+    key_prefix: str = "sb",
+) -> None:
+    """Render lazy, on-demand executive report generation and download controls (Phase 10)."""
+    with st.expander("📄 Export Analysis Reports (HTML / PDF / CSV)", expanded=False):
+        st.markdown("**Executive Audit & Telemetry Reports (Phase 10)**")
+        st.caption("Generate self-contained HTML5 reports, 5-page landscape PDFs, and security alert CSVs on demand.")
+
+        mode_slug = mode.lower().replace(" ", "_").replace("(", "").replace(")", "").replace("&", "and")
+        cache_key = f"cached_reports_{mode_slug}"
+
+        gen_btn = st.button("Generate Reports for Session", key=f"btn_gen_{key_prefix}_{mode_slug}", use_container_width=True)
+        if gen_btn or cache_key in st.session_state:
+            if gen_btn or cache_key not in st.session_state:
+                with st.spinner("Rendering HTML, 5-page PDF, and CSV reports..."):
+                    from nta.reports.generator import (
+                        build_report_payload_from_predictions,
+                        generate_csv_report,
+                        generate_html_report,
+                        generate_pdf_report,
+                    )
+                    safe_df = predictions_df if (predictions_df is not None and not predictions_df.empty) else pd.DataFrame()
+                    payload = build_report_payload_from_predictions(
+                        safe_df,
+                        traffic_analysis=analysis,
+                        bottlenecks_result=bottleneck_result,
+                        source_label=source_name,
+                        mode=mode,
+                        session_id=session_id,
+                    )
+                    if alerts_df is not None and not alerts_df.empty:
+                        payload["alerts_df"] = alerts_df
+
+                    html_str = generate_html_report(payload)
+                    pdf_bytes = generate_pdf_report(payload)
+                    alert_csv_df = payload.get("alerts_df", pd.DataFrame())
+                    csv_bytes = generate_csv_report(alert_csv_df)
+
+                    st.session_state[cache_key] = {
+                        "html": html_str.encode("utf-8"),
+                        "pdf": pdf_bytes,
+                        "csv": csv_bytes,
+                        "time": datetime.datetime.now().strftime("%Y%m%d_%H%M%S"),
+                    }
+
+            cached = st.session_state[cache_key]
+            tag = cached["time"]
+            st.success("✅ Reports Ready for Download!")
+
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                st.download_button(
+                    "🌐 Download HTML",
+                    data=cached["html"],
+                    file_name=f"nta_report_{mode_slug}_{tag}.html",
+                    mime="text/html",
+                    use_container_width=True,
+                    key=f"dl_html_{key_prefix}_{mode_slug}",
+                )
+            with c2:
+                st.download_button(
+                    "📄 Download PDF",
+                    data=cached["pdf"],
+                    file_name=f"nta_report_{mode_slug}_{tag}.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                    key=f"dl_pdf_{key_prefix}_{mode_slug}",
+                )
+            with c3:
+                st.download_button(
+                    "📊 Download CSV",
+                    data=cached["csv"],
+                    file_name=f"nta_alerts_{mode_slug}_{tag}.csv",
+                    mime="text/csv",
+                    use_container_width=True,
+                    key=f"dl_csv_{key_prefix}_{mode_slug}",
+                )
+
+
 # -----------------------------------------------------------------------------
 # 1. Page Configuration
 # -----------------------------------------------------------------------------
@@ -171,6 +257,9 @@ def main() -> None:
     time_freq = "5min"
     top_n = 5
     threshold = 0.25
+    source_name = "sample_unseen_flows.csv"
+    session_id_arg: Optional[str] = None
+    active_alerts_df: Optional[pd.DataFrame] = None
 
     # =========================================================================
     # MODE 1: CSV Flow Analysis (MVP)
@@ -303,6 +392,9 @@ def main() -> None:
         bottleneck_result = res.get("bottleneck_result", {})
         alert_summary = res.get("alert_summary", {})
         capture_stats = res.get("capture_stats", {})
+        session_id_arg = res.get("session_id")
+        emitted_alerts = alert_summary.get("emitted_records", []) if alert_summary else []
+        active_alerts_df = pd.DataFrame(emitted_alerts) if emitted_alerts else (verdicts_df[verdicts_df["verdict"] != "BENIGN"] if (verdicts_df is not None and not verdicts_df.empty and "verdict" in verdicts_df.columns) else None)
 
         # Create compatible predictions_df from verdicts_df for shared analytical components
         predictions_df = verdicts_df.copy()
@@ -406,6 +498,25 @@ def main() -> None:
         else:
             summary = {}
             analysis = {}
+
+        source_name = f"SQLite DB ({sess_arg or 'All Sessions'})"
+        session_id_arg = sess_arg
+        active_alerts_df = alerts_df
+
+    # -------------------------------------------------------------------------
+    # Sidebar Report Controls (Phase 10)
+    # -------------------------------------------------------------------------
+    st.sidebar.markdown("---")
+    _render_report_export_controls(
+        mode=mode,
+        predictions_df=predictions_df,
+        analysis=analysis,
+        bottleneck_result=bottleneck_result,
+        source_name=source_name,
+        session_id=session_id_arg,
+        alerts_df=active_alerts_df,
+        key_prefix="sb",
+    )
 
     # -------------------------------------------------------------------------
     # 4. Top KPI Cards Row
@@ -513,6 +624,18 @@ def main() -> None:
                 plt.close(fig_risk)
             else:
                 st.info("No threat severity data available in active view.")
+
+        st.markdown("---")
+        _render_report_export_controls(
+            mode=mode,
+            predictions_df=predictions_df,
+            analysis=analysis,
+            bottleneck_result=bottleneck_result,
+            source_name=source_name,
+            session_id=session_id_arg,
+            alerts_df=active_alerts_df,
+            key_prefix="tab1",
+        )
 
     # =========================================================================
     # TAB 2: Traffic Analysis
@@ -819,6 +942,18 @@ def main() -> None:
                 "• **Live Sniffing**: Supported on Linux (root) and Windows (Npcap installed).\n"
                 "• **Database WAL**: Concurrently readable by dashboard while background capture writes."
             )
+
+        st.markdown("---")
+        _render_report_export_controls(
+            mode=mode,
+            predictions_df=predictions_df,
+            analysis=analysis,
+            bottleneck_result=bottleneck_result,
+            source_name=source_name,
+            session_id=session_id_arg,
+            alerts_df=active_alerts_df,
+            key_prefix="tab6",
+        )
 
 
 # -----------------------------------------------------------------------------

@@ -215,6 +215,34 @@ python scripts/capture_and_score.py --live --interface "Wi-Fi" --duration 15.0 -
 
 ---
 
+## Automated Report Generation (Phase 10)
+
+Phase 10 introduces a zero-new-dependency report generation engine under `src/nta/reports/` producing:
+1. **Self-Contained HTML5 Reports**: Printable, styled reports with embedded Base64 Matplotlib charts, executive KPI summaries, bottleneck diagnostics, and security incident audit logs.
+2. **5-Page Landscape PDF Reports**: Rendered purely via standard library & `matplotlib.backends.backend_pdf.PdfPages` (no WeasyPrint/GTK/Cairo dependencies):
+   - **Page 1**: Executive KPI grid and Bottleneck findings table.
+   - **Page 2**: Protocol Donut chart and Packet size distribution histogram.
+   - **Page 3**: Rolling link utilization (70% threshold) and Inter-arrival jitter (50ms threshold).
+   - **Page 4**: Threat verdict breakdown bar chart and Top 15 security alerts audit log.
+   - **Page 5**: Master 4-model evaluation benchmark matrix and deployment findings.
+3. **CSV Incident Exports**: Structured CSV export of filtered security incidents and alerts.
+4. **Dashboard Integration**: Direct on-demand "Download Report" controls (HTML, PDF, CSV) across all 3 modes of the Streamlit dashboard.
+
+### CLI Report Generation Commands:
+
+```bash
+# 1. Generate HTML, PDF, and CSV reports from offline PCAP replay
+python scripts/generate_report.py --source pcap --input data/samples/demo_capture.pcap --output-dir data/processed/reports
+
+# 2. Generate reports from CSV batch flow dataset
+python scripts/generate_report.py --source csv --input data/samples/sample_unseen_flows.csv --output-dir data/processed/reports
+
+# 3. Generate reports from historical SQLite telemetry database
+python scripts/generate_report.py --source db --output-dir data/processed/reports
+```
+
+---
+
 ## Running the Tests
 
 ```bash
