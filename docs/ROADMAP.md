@@ -30,7 +30,7 @@ The MVP covers Phase 0 through the first part of Phase 1. The full roadmap resum
 | 2 | Preprocessing — cleaning, normalisation, encoding, leakage-safe splitting | Continues after MVP |
 | 3 | Feature extraction — selecting and engineering informative flow features | **Done** (20-feature live contract & benchmark) |
 | 4 | Models — Random Forest, Decision Tree, hyperparameter tuning, model persistence | Continues after MVP |
-| 5 | Live capture and flow building — Scapy packet capture, CICFlowMeter-style aggregation | Continues after MVP |
+| 5 | Live capture and flow building — Scapy packet capture, CICFlowMeter-style aggregation | **Done** (bidirectional flow builder, PCAP replay & live sniffer) |
 | 6 | Traffic analysis and bottlenecks — throughput, top talkers, protocol breakdown | Continues after MVP |
 | 7 | Attack detection engine — real-time scoring pipeline, threshold calibration | Continues after MVP |
 | 8 | Storage and alerting — SQLite/CSV event log, threshold-based alert system | Continues after MVP |

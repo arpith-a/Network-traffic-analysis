@@ -100,3 +100,14 @@ live_features:
   live_model_filename: "rf_live_pipeline.joblib"
   live_metadata_filename: "rf_live_metadata.json"
   live_spec_filename: "live_feature_spec.json"
+
+# ---------------------------------------------------------------------------
+# capture – Phase 5 live sniffing, PCAP replay, and flow building settings
+# ---------------------------------------------------------------------------
+capture:
+  flow_timeout_seconds: 120.0       # Maximum active duration before flow finalization
+  idle_timeout_seconds: 15.0        # Inactivity gap threshold to expire idle flows
+  max_queue_size: 10000             # Bounded flow queue capacity for thread safety
+  bpf_filter: "ip"                  # Default Berkeley Packet Filter (IPv4 traffic)
+  default_interface: null           # Sniffing network interface (null = Scapy default)
+  finalize_on_tcp_fin_rst: true     # Immediate flow retirement on TCP teardown flags

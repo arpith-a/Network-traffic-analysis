@@ -141,6 +141,37 @@ The web dashboard opens automatically in your browser at `http://localhost:8501`
 
 ---
 
+## Live Capture & PCAP Replay (Phase 5)
+
+Phase 5 introduces a Scapy-powered packet dissection engine and bidirectional 5-tuple flow aggregator that measures the exact 20 live features defined in `models/live_feature_spec.json` and scores flows in real time using `models/rf_live_pipeline.joblib`.
+
+### 1. List Available Network Interfaces
+```bash
+python scripts/capture_and_score.py --list-interfaces
+```
+
+### 2. Generate and Replay Synthetic Demo PCAP (No Admin / No Npcap Required)
+```bash
+# Synthesize a realistic multi-flow capture (normal HTTP/DNS/TLS + SYN flood + PortScan)
+python scripts/capture_and_score.py --generate-demo-pcap data/samples/demo_capture.pcap
+
+# Replay and score flows with the 20-feature Random Forest model
+python scripts/capture_and_score.py --pcap data/samples/demo_capture.pcap --output data/processed/demo_pcap_scored.csv
+```
+
+### 3. Live Network Sniffing
+```bash
+# Capture and score live traffic for 15 seconds
+python scripts/capture_and_score.py --live --interface "Wi-Fi" --duration 15.0
+```
+
+> **Note on Live Sniffing Requirements:**
+> - **Windows:** Requires [Npcap](https://npcap.com/) installed with *"Install Npcap in WinPcap API-compatible Mode"*, and your terminal must be run as Administrator to capture raw packets.
+> - **Linux / macOS:** Requires `sudo` (e.g., `sudo .venv/bin/python scripts/capture_and_score.py --live`) or granting `CAP_NET_RAW` / `CAP_NET_ADMIN` capabilities to the Python binary.
+> - Offline `.pcap` / `.pcapng` replay (`--pcap`) runs anywhere with standard user permissions and zero drivers required.
+
+---
+
 ## Running the Tests
 
 ```bash
