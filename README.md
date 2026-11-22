@@ -243,6 +243,31 @@ python scripts/generate_report.py --source db --output-dir data/processed/report
 
 ---
 
+## Safe Lab Attack Simulation & PCAP Synthesis (Phase 11)
+
+Phase 11 introduces a deterministic offline packet and attack synthesizer (`src/nta/capture/simulator.py`) and CLI utility (`scripts/simulate_attacks.py`) enabling reproducible testing across private RFC 1918 subnets with zero live packet transmission:
+1. **Scenario 1 (Normal)**: HTTP/HTTPS TCP handshakes + teardowns, DNS query/responses, ICMP ping request/replies (0 alerts).
+2. **Scenario 2 (Port Scan)**: Horizontal reconnaissance across 30 ports within 2.4s, closed ports return `RST-ACK` (`PORT_SCAN`, `HIGH`).
+3. **Scenario 3 (SYN Flood)**: High-rate unacknowledged TCP SYN burst from 45 ephemeral ports to port 80 (`SYN_FLOOD_DOS`, `CRITICAL`).
+4. **Scenario 4 (Bandwidth Hog)**: 4 consecutive 10s windows transferring bulk 1400B frames (>70% link capacity), 40 duplicate sequence retransmissions (>5% loss), and 57.4ms alternating latency jitter (`SUSTAINED_HIGH_UTILIZATION`, `TCP_RETRANSMISSIONS`, `HIGH_JITTER`, `HOST_BANDWIDTH_DOMINANCE`).
+5. **Scenario 5 (Suspicious)**: C2/backdoor probes to flagged port 4444 with resets (`SUSPICIOUS_CONNECTION`, `MEDIUM`).
+6. **Combined Suite**: Chronologically orchestrates all 5 scenarios into a single 50-second capture (`data/samples/lab_simulation.pcap`, ~3.8 MB).
+
+```bash
+# 1. Generate combined PCAP, run hybrid detection pipeline, and export multi-format reports
+python scripts/simulate_attacks.py --scenario combined --output-pcap data/samples/lab_simulation.pcap --report-dir data/processed/reports --save-to-db
+
+# 2. Generate an individual scenario (e.g. port scan only)
+python scripts/simulate_attacks.py --scenario port_scan --output-pcap data/samples/lab_port_scan.pcap
+
+# 3. Fast PCAP generation only (skip pipeline execution)
+python scripts/simulate_attacks.py --scenario bandwidth_hog --output-pcap data/samples/lab_congestion.pcap --generate-only
+```
+
+See [docs/ATTACK_SIMULATION.md](docs/ATTACK_SIMULATION.md) for detailed mathematical formulas, threshold configurations, empirical verification matrices, and safe real-tool (nmap/hping3/iperf3) isolated VM setup instructions.
+
+---
+
 ## Running the Tests
 
 ```bash

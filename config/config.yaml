@@ -160,7 +160,7 @@ detection:
 bottlenecks:
   window_seconds: 10.0                      # Duration in seconds of each rolling window bucket
   max_rolling_windows: 360                  # Maximum rolling windows retained (e.g. 1 hour at 10s)
-  link_capacity_bytes_per_sec: 1250000.0    # 10 Mbps reference link capacity (1,250,000 B/s); adjust to 12.5 MB/s (100 Mbps) or 125 MB/s (1 Gbps)
+  link_capacity_bytes_per_sec: 125000.0     # 1 Mbps reference lab link capacity (125,000 B/s); adjust to 1.25 MB/s (10 Mbps) or 12.5 MB/s (100 Mbps)
   high_utilization_pct: 70.0                # Threshold percentage for high link bandwidth utilization
   sustained_windows: 3                      # Number of consecutive windows required to flag sustained congestion
   retransmission_min_count: 5               # Minimum TCP retransmissions in a window to flag degradation

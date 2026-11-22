@@ -38,6 +38,20 @@ from nta.config import get_config, get_path
 _initialised: set[str] = set()
 
 
+class SafeRotatingFileHandler(RotatingFileHandler):
+    """
+    Subclass of RotatingFileHandler that safely catches PermissionError during rollover.
+    On Windows, when multiple threads or sub-processes (such as Streamlit AppTest)
+    access the active log file, standard os.rename raises WinError 32.
+    """
+
+    def doRollover(self) -> None:
+        try:
+            super().doRollover()
+        except (PermissionError, OSError):
+            pass
+
+
 def get_logger(name: str) -> logging.Logger:
     """
     Return a configured Logger for the given name.
@@ -96,7 +110,7 @@ def get_logger(name: str) -> logging.Logger:
 
     # ---- Rotating file handler --------------------------------------------
     try:
-        file_handler = RotatingFileHandler(
+        file_handler = SafeRotatingFileHandler(
             log_file,
             maxBytes=max_bytes,
             backupCount=backup_count,

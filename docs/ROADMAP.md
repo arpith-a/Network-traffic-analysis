@@ -36,7 +36,7 @@ The MVP covers Phase 0 through the first part of Phase 1. The full roadmap resum
 | 8 | Storage and alerting — SQLite/CSV event log, threshold-based alert system | **Done** (SQLite WAL telemetry storage, deduplicating Alert Manager & notifiers) |
 | 9 | Dashboard — full Streamlit UI with live data, charts, alerts, and export | **Done** (Full 6-tab UI: PCAP/live controls, bottleneck charts, hybrid security feed, SQLite monitor) |
 | 10 | Report generation — PDF/HTML report with ReportLab or WeasyPrint | **Done** (Self-contained HTML5, 5-page landscape PDF via PdfPages, alerts CSV & dashboard integration) |
-| 11 | Attack simulation and testing — replay attack traffic with public PCAP samples | Continues after MVP |
+| 11 | Attack simulation and testing — replay attack traffic with public PCAP samples | **Done** (Deterministic Scapy simulator, 5 lab scenarios, CLI & automated verification matrix) |
 | 12 | Performance evaluation — latency profiling, throughput benchmarks, ROC/PR curves | Continues after MVP |
 | 13 | Documentation — API docs with Sphinx/MkDocs, user guide, architecture diagrams | Continues after MVP |
 | 14 | Final polish and demo — end-to-end demo script, packaging, presentation | Continues after MVP |

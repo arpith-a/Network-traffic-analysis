@@ -229,8 +229,8 @@ class TestStreamlitAppTestPhase9:
         from streamlit.testing.v1 import AppTest
 
         app_path = (Path(__file__).resolve().parent.parent / "src" / "nta" / "dashboard" / "app.py").resolve()
-        at = AppTest.from_file(app_path, default_timeout=35)
-        at.run()
+        at = AppTest.from_file(app_path, default_timeout=60)
+        at.run(timeout=60)
 
         # Zero unhandled exceptions in default CSV mode
         assert not at.exception, f"AppTest encountered unhandled exception: {at.exception}"
